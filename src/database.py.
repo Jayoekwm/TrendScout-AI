@@ -1,12 +1,14 @@
 
 """
 TrendScout AI - Database Layer
-SQLite-based product storage.
+
+Stores products and historical market observations.
 """
 
 import sqlite3
 from pathlib import Path
 from math import isfinite
+
 
 DATABASE_PATH = Path(__file__).resolve().parent.parent / "trendscout.db"
 
@@ -19,6 +21,7 @@ def get_connection():
 
 def initialize_database():
     with get_connection() as connection:
+
         connection.execute("""
             CREATE TABLE IF NOT EXISTS products (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,6 +32,36 @@ def initialize_database():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS market_observations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                product_name TEXT NOT NULL,
+                source TEXT NOT NULL,
+                metric TEXT NOT NULL,
+                value REAL NOT NULL,
+                unit TEXT NOT NULL,
+                geography TEXT NOT NULL,
+                observed_at TEXT NOT NULL,
+                source_url TEXT,
+                collected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_observation_product
+            ON market_observations(product_name)
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_observation_metric
+            ON market_observations(metric)
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_observation_date
+            ON market_observations(observed_at)
         """)
 
 
@@ -91,6 +124,78 @@ def delete_product(product_id):
         )
 
         return cursor.rowcount > 0
+
+
+def add_market_observation(observation):
+    """
+    Store a validated MarketObservation from a data provider.
+    """
+
+    observation.validate()
+
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            INSERT INTO market_observations (
+                product_name,
+                source,
+                metric,
+                value,
+                unit,
+                geography,
+                observed_at,
+                source_url
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            observation.product_name.strip(),
+            observation.source.strip(),
+            observation.metric.strip(),
+            observation.value,
+            observation.unit.strip(),
+            observation.geography.strip(),
+            observation.observed_at,
+            observation.source_url
+        ))
+
+        return cursor.lastrowid
+
+
+def get_market_observations(
+    product_name=None,
+    metric=None,
+    limit=100
+):
+    """
+    Retrieve historical observations with optional filters.
+    """
+
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError("Limit must be a positive integer.")
+
+    query = "SELECT * FROM market_observations"
+    conditions = []
+    parameters = []
+
+    if product_name is not None:
+        conditions.append("product_name = ?")
+        parameters.append(product_name)
+
+    if metric is not None:
+        conditions.append("metric = ?")
+        parameters.append(metric)
+
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
+
+    query += " ORDER BY observed_at DESC, id DESC LIMIT ?"
+    parameters.append(limit)
+
+    with get_connection() as connection:
+        rows = connection.execute(
+            query, parameters
+        ).fetchall()
+
+        return [dict(row) for row in rows]
 
 
 if __name__ == "__main__":
