@@ -1,0 +1,98 @@
+
+"""
+TrendScout AI - Database Layer
+SQLite-based product storage.
+"""
+
+import sqlite3
+from pathlib import Path
+from math import isfinite
+
+DATABASE_PATH = Path(__file__).resolve().parent.parent / "trendscout.db"
+
+
+def get_connection():
+    connection = sqlite3.connect(DATABASE_PATH)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+def initialize_database():
+    with get_connection() as connection:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS products (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                search_growth REAL NOT NULL,
+                competition REAL NOT NULL,
+                profit_margin REAL NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+
+def validate_product(name, search_growth, competition, profit_margin):
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("Product name cannot be empty.")
+
+    for value in (search_growth, competition, profit_margin):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("Metrics must be numeric.")
+
+        if not isfinite(value) or not 0 <= value <= 100:
+            raise ValueError("Metrics must be between 0 and 100.")
+
+
+def add_product(name, search_growth, competition, profit_margin):
+    validate_product(name, search_growth, competition, profit_margin)
+
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            INSERT INTO products
+            (name, search_growth, competition, profit_margin)
+            VALUES (?, ?, ?, ?)
+        """, (name.strip(), search_growth, competition, profit_margin))
+
+        return cursor.lastrowid
+
+
+def get_products():
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT * FROM products ORDER BY id DESC"
+        ).fetchall()
+
+        return [dict(row) for row in rows]
+
+
+def update_product(product_id, name, search_growth, competition, profit_margin):
+    validate_product(name, search_growth, competition, profit_margin)
+
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            UPDATE products
+            SET name = ?,
+                search_growth = ?,
+                competition = ?,
+                profit_margin = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        """, (name.strip(), search_growth, competition, profit_margin, product_id))
+
+        return cursor.rowcount > 0
+
+
+def delete_product(product_id):
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "DELETE FROM products WHERE id = ?",
+            (product_id,)
+        )
+
+        return cursor.rowcount > 0
+
+
+if __name__ == "__main__":
+    initialize_database()
+    print("TrendScout AI database initialized.")
