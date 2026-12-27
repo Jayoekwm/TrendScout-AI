@@ -5,16 +5,21 @@ Run from the repo folder:  python -m src.export_trends
 """
 
 import json
+import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+import requests
+
+from src.collectors.ebay import get_token, search_listings
 from src.collectors.google_trends import GoogleTrendsRSSProvider
 
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = ROOT / "site" / "trends.json"
 KEYWORDS_PATH = ROOT / "data" / "product_keywords.txt"
+SEARCHES_PATH = ROOT / "data" / "ebay_searches.txt"
 
 
 def load_keywords(path=KEYWORDS_PATH):
@@ -30,6 +35,26 @@ def is_product(title, keywords):
         re.search(rf"\b{re.escape(word)}(?:es|s)?\b", title, re.IGNORECASE)
         for word in keywords
     )
+
+
+def load_ebay(searches):
+    """Return listings per search, or [] if eBay is not set up or fails."""
+
+    client_id = os.environ.get("EBAY_CLIENT_ID")
+    client_secret = os.environ.get("EBAY_CLIENT_SECRET")
+
+    if not client_id or not client_secret:
+        return []
+
+    try:
+        token = get_token(client_id, client_secret)
+        return [
+            {"search": query, "listings": search_listings(token, query)}
+            for query in searches
+        ]
+    except (requests.RequestException, KeyError, ValueError) as error:
+        print(f"eBay request failed: {error}")
+        return []
 
 
 def build_payload(observations, keywords):
@@ -60,6 +85,7 @@ def main():
     payload = build_payload(
         GoogleTrendsRSSProvider().collect("US"), load_keywords()
     )
+    payload["ebay"] = load_ebay(load_keywords(SEARCHES_PATH))
     OUTPUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(
         f"Scanned {payload['scanned']} trends, "

@@ -32,6 +32,9 @@ jobs:
 
       - run: pip install -r requirements.txt
       - run: python -m src.export_trends
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
 
       - uses: actions/upload-pages-artifact@v3
         with:
