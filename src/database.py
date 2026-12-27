@@ -56,6 +56,30 @@ def initialize_database():
             )
         """)
 
+        columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(products)")
+        }
+        if "retail_price" not in columns:
+            connection.execute(
+                "ALTER TABLE products ADD COLUMN retail_price REAL"
+            )
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS suppliers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+                supplier_name TEXT NOT NULL,
+                source TEXT NOT NULL,
+                unit_price REAL NOT NULL,
+                min_order INTEGER NOT NULL,
+                shipping_days REAL NOT NULL,
+                rating REAL NOT NULL,
+                url TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_observation_product
             ON market_observations(product_name)
@@ -203,6 +227,60 @@ def get_market_observations(
         ).fetchall()
 
         return [dict(row) for row in rows]
+
+
+def validate_supplier(supplier_name, source, unit_price, min_order, shipping_days, rating):
+    if not isinstance(supplier_name, str) or not supplier_name.strip():
+        raise ValueError("Supplier name cannot be empty.")
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError("Source cannot be empty.")
+    for value in (unit_price, shipping_days, rating):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError("Supplier numbers must be finite numbers.")
+    if unit_price <= 0:
+        raise ValueError("Unit price must be greater than zero.")
+    if shipping_days < 0:
+        raise ValueError("Shipping days cannot be negative.")
+    if not 0 <= rating <= 5:
+        raise ValueError("Rating must be between 0 and 5.")
+    if isinstance(min_order, bool) or not isinstance(min_order, int) or min_order < 1:
+        raise ValueError("Minimum order must be a whole number of at least 1.")
+
+
+def add_supplier(product_id, supplier_name, source, unit_price, min_order, shipping_days, rating, url=None):
+    validate_supplier(supplier_name, source, unit_price, min_order, shipping_days, rating)
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            INSERT INTO suppliers
+            (product_id, supplier_name, source, unit_price, min_order, shipping_days, rating, url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (product_id, supplier_name.strip(), source.strip(), unit_price,
+              min_order, shipping_days, rating, url))
+        return cursor.lastrowid
+
+
+def get_suppliers(product_id):
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT * FROM suppliers WHERE product_id = ? ORDER BY id", (product_id,)
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+def delete_supplier(supplier_id):
+    with get_connection() as connection:
+        cursor = connection.execute("DELETE FROM suppliers WHERE id = ?", (supplier_id,))
+        return cursor.rowcount > 0
+
+
+def set_retail_price(product_id, retail_price):
+    if isinstance(retail_price, bool) or not isinstance(retail_price, (int, float)) or not isfinite(retail_price) or retail_price <= 0:
+        raise ValueError("Retail price must be a positive number.")
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "UPDATE products SET retail_price = ? WHERE id = ?", (retail_price, product_id)
+        )
+        return cursor.rowcount > 0
 
 
 if __name__ == "__main__":
