@@ -68,3 +68,24 @@ class TestCLI(TempDBMixin, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSite(TempDBMixin, unittest.TestCase):
+    def test_build_site_writes_trends_and_products(self):
+        from src import site
+
+        response = mock.Mock(content=SAMPLE_RSS)
+        response.raise_for_status = mock.Mock()
+        with mock.patch(
+            "src.collectors.google_trends.requests.get", return_value=response
+        ):
+            run_google_trends.main()
+        cli.main(["add", "<Headphones>", "85", "40", "70"])
+
+        out = Path(self.tmp.name) / "site"
+        page = site.build_site(out).read_text(encoding="utf-8")
+        self.assertIn("Trend One", page)
+        self.assertIn("Trend Two", page)
+        self.assertIn("73.0", page)
+        self.assertIn("&lt;Headphones&gt;", page)
+        self.assertNotIn("<Headphones>", page)
