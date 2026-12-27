@@ -4,6 +4,7 @@ Wikipedia pageviews (official Wikimedia API, no key needed).
 Shows public interest in a product topic. It is not sales data.
 """
 
+import time
 from datetime import date, timedelta
 from urllib.parse import quote
 
@@ -41,11 +42,19 @@ def fetch_interest(article, today=None):
         f"{BASE_URL}/{quote(article, safe='')}/daily/"
         f"{start:%Y%m%d}00/{end:%Y%m%d}00"
     )
-    response = requests.get(
-        url,
-        headers={"User-Agent": "TrendScout-AI/0.2 (github.com/Jayoekwm/TrendScout-AI)"},
-        timeout=20,
-    )
+    for attempt in range(3):
+        response = requests.get(
+            url,
+            headers={"User-Agent": "TrendScout-AI/0.2 (https://github.com/Jayoekwm/TrendScout-AI)"},
+            timeout=20,
+        )
+
+        if response.status_code != 429 or attempt == 2:
+            break
+
+        wait = response.headers.get("Retry-After", "")
+        time.sleep(min(int(wait), 90) if wait.isdigit() else 30)
+
     response.raise_for_status()
 
     return weekly_change([item["views"] for item in response.json()["items"]])
