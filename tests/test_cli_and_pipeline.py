@@ -96,3 +96,16 @@ class TestSite(TempDBMixin, unittest.TestCase):
         self.assertIn("prefers-color-scheme: dark", page)
         self.assertIn("prefers-reduced-motion: reduce", page)
         self.assertIn("focus-visible", page)
+
+
+class TestSearch(TempDBMixin, unittest.TestCase):
+    def test_search_form_and_script_present(self):
+        from src import site
+
+        cli.main(["add", "Desk Lamp", "50", "60", "45"])
+        page = site.build_site(Path(self.tmp.name) / "s").read_text(encoding="utf-8")
+        self.assertIn('<label for="search-input">', page)
+        self.assertIn('type="search"', page)
+        self.assertIn('aria-live="polite"', page)
+        self.assertIn('data-search="desk lamp"', page)
+        self.assertIn("form.hidden = false", page)

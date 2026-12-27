@@ -38,7 +38,8 @@ RATING_CLASS = {
 
 def render_html(trends, products, generated_at):
     trend_rows = "\n".join(
-        f"<tr><td class=\"rank\">{int(t['value'])}</td>"
+        f"<tr data-search=\"{html.escape(t['product_name'].lower(), quote=True)}\">"
+        f"<td class=\"rank\">{int(t['value'])}</td>"
         f"<td>{html.escape(t['product_name'])}</td>"
         f"<td>{html.escape(t['geography'])}</td>"
         f"<td>{html.escape(t['observed_at'])}</td></tr>"
@@ -46,7 +47,8 @@ def render_html(trends, products, generated_at):
     ) or '<tr><td colspan="4" class="empty">No trend data yet.</td></tr>'
 
     product_rows = "\n".join(
-        f"<tr><td>{html.escape(p['product'])}</td>"
+        f"<tr data-search=\"{html.escape(p['product'].lower(), quote=True)}\">"
+        f"<td>{html.escape(p['product'])}</td>"
         f"<td class=\"score\">{p['score']}</td>"
         f"<td><span class=\"badge {RATING_CLASS.get(p['rating'], 'rating-low')}\">"
         f"{html.escape(p['rating'])}</span></td></tr>"
@@ -149,6 +151,15 @@ tbody tr:hover {{ background: var(--header-bg); }}
 .rating-moderate {{ background: var(--moderate-bg); color: var(--moderate-text); }}
 .rating-low {{ background: var(--low-bg); color: var(--low-text); }}
 .disclaimer {{ color: var(--muted); font-size: 0.9rem; }}
+.search {{ margin-bottom: 1.25rem; }}
+.search[hidden], tr[hidden] {{ display: none; }}
+.search label {{ display: block; font-weight: 600; margin-bottom: 0.4rem; }}
+.search input {{
+  width: 100%; font: inherit; padding: 0.8rem 1rem;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); color: var(--text);
+}}
+.search-status {{ color: var(--muted); font-size: 0.9rem; margin: 0.4rem 0 0; min-height: 1.2em; }}
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {{
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -169,8 +180,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 </header>
 <main id="content">
 
+<form class="search" role="search" id="search-form" hidden>
+<label for="search-input">Search trends and products</label>
+<input type="search" id="search-input" name="q" autocomplete="off"
+  placeholder="Try a product or topic" aria-describedby="search-status">
+<p id="search-status" class="search-status" aria-live="polite"></p>
+</form>
+
 <section class="card">
-<table>
+<table id="trends-table">
 <caption>Trending topics (Google Trends, US)</caption>
 <thead><tr><th scope="col">Rank</th><th scope="col">Topic</th><th scope="col">Geo</th><th scope="col">Observed</th></tr></thead>
 <tbody>
@@ -180,7 +198,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 </section>
 
 <section class="card">
-<table>
+<table id="products-table">
 <caption>Scored products</caption>
 <thead><tr><th scope="col">Product</th><th scope="col">Score</th><th scope="col">Rating</th></tr></thead>
 <tbody>
@@ -191,6 +209,34 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 <p class="disclaimer">Scores are a preliminary guide, not financial advice.</p>
 </main>
+<script>
+(function () {{
+  var form = document.getElementById("search-form");
+  var input = document.getElementById("search-input");
+  var status = document.getElementById("search-status");
+  var tables = [document.getElementById("trends-table"), document.getElementById("products-table")];
+  form.hidden = false;
+
+  function applyFilter() {{
+    var query = input.value.trim().toLowerCase();
+    var matches = 0, total = 0;
+    tables.forEach(function (table) {{
+      Array.prototype.forEach.call(table.querySelectorAll("tbody tr[data-search]"), function (row) {{
+        total += 1;
+        var show = query === "" || row.getAttribute("data-search").indexOf(query) !== -1;
+        row.hidden = !show;
+        if (show) matches += 1;
+      }});
+    }});
+    status.textContent = query === ""
+      ? ""
+      : matches + " of " + total + " rows match \u201c" + input.value.trim() + "\u201d.";
+  }}
+
+  input.addEventListener("input", applyFilter);
+  form.addEventListener("submit", function (event) {{ event.preventDefault(); applyFilter(); }});
+}})();
+</script>
 </body>
 </html>
 """
