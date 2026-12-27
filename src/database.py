@@ -6,6 +6,7 @@ Stores products and historical market observations.
 """
 
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 from math import isfinite
 
@@ -13,10 +14,16 @@ from math import isfinite
 DATABASE_PATH = Path(__file__).resolve().parent.parent / "trendscout.db"
 
 
+@contextmanager
 def get_connection():
+    """Yield a connection that commits on success and always closes."""
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
-    return connection
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
 
 
 def initialize_database():
