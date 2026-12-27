@@ -1,0 +1,4 @@
+name,selling_price,product_cost,shipping,platform_fee_percent,ad_cost
+EXAMPLE Phone Stand,15.00,3.00,3.00,5,5.00
+EXAMPLE Cable Organizer,12.00,2.00,3.00,5,5.00
+EXAMPLE Pet Grooming Brush,20.00,4.50,4.00,5,6.00
