@@ -18,8 +18,8 @@ class TestInterestAndAI(unittest.TestCase):
     @patch("src.export_trends.fetch_interest")
     def test_interest_sorted_by_change(self, mock_fetch, _sleep):
         mock_fetch.side_effect = [
-            {"weekly_views": 1, "change_percent": -5.0},
-            {"weekly_views": 1, "change_percent": 9.0},
+            {"weekly_views": 900, "change_percent": -5.0},
+            {"weekly_views": 900, "change_percent": 9.0},
         ]
 
         names = [r["name"] for r in load_interest(["A|A", "B|B"])]

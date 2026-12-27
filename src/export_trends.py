@@ -83,7 +83,11 @@ def load_interest(lines):
                 **stats,
             })
 
-    return sorted(results, key=lambda r: r["change_percent"], reverse=True)
+    # Small counts swing wildly, so they are flagged and listed last.
+    for result in results:
+        result["low_data"] = result["weekly_views"] < 500
+
+    return sorted(results, key=lambda r: (r["low_data"], -r["change_percent"]))
 
 
 def load_ai_summary(interest):
@@ -95,7 +99,7 @@ def load_ai_summary(interest):
         return None
 
     try:
-        return summarize(api_key, interest)
+        return summarize(api_key, [i for i in interest if not i.get("low_data")])
     except (requests.RequestException, KeyError, IndexError, ValueError) as error:
         print(f"AI request failed: {error}")
         return None
