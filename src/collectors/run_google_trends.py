@@ -1,10 +1,10 @@
+from src import database
 from src.collectors.google_trends import GoogleTrendsRSSProvider
-from src.database import Database
 
 
 def main():
     provider = GoogleTrendsRSSProvider()
-    database = Database()
+    database.initialize_database()
 
     observations = provider.collect("US")
 
