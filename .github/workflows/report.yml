@@ -5,8 +5,9 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - data/profit_inputs.csv
       - .github/workflows/report.yml
+      - src/**
+      - data/**
 
 permissions:
   contents: read
