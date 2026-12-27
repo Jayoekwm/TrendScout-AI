@@ -15,6 +15,7 @@ from pathlib import Path
 
 from src import database
 from src.cli import score_stored_products
+from src.suppliers import estimate_profit, is_trending, rank_suppliers
 
 
 def latest_trends(limit=25):
@@ -36,6 +37,28 @@ RATING_CLASS = {
 }
 
 
+def product_details(trend_names):
+    """Products with best supplier, estimated profit and trending flag."""
+    scored = {r["id"]: r for r in score_stored_products()}
+    details = []
+    for row in database.get_products():
+        ranked = rank_suppliers(database.get_suppliers(row["id"]))
+        best = ranked[0] if ranked else None
+        profit = None
+        if best and row["retail_price"]:
+            profit = estimate_profit(row["retail_price"], best["unit_price"])
+        details.append({
+            "product": row["name"],
+            "score": scored[row["id"]]["score"],
+            "rating": scored[row["id"]]["rating"],
+            "best_supplier": best["supplier_name"] if best else None,
+            "best_supplier_url": best["url"] if best else None,
+            "profit": profit,
+            "trending": is_trending(row["name"], trend_names),
+        })
+    return sorted(details, key=lambda d: d["score"], reverse=True)
+
+
 def render_html(trends, products, generated_at):
     trend_rows = "\n".join(
         f"<tr data-search=\"{html.escape(t['product_name'].lower(), quote=True)}\">"
@@ -51,9 +74,12 @@ def render_html(trends, products, generated_at):
         f"<td>{html.escape(p['product'])}</td>"
         f"<td class=\"score\">{p['score']}</td>"
         f"<td><span class=\"badge {RATING_CLASS.get(p['rating'], 'rating-low')}\">"
-        f"{html.escape(p['rating'])}</span></td></tr>"
+        f"{html.escape(p['rating'])}</span></td>"
+        f"<td>{html.escape(p['best_supplier']) if p['best_supplier'] else 'None yet'}</td>"
+        f"<td>{('%s (%s%%)' % (p['profit']['profit_per_unit'], p['profit']['margin_pct'])) if p['profit'] else 'Needs price and supplier'}</td>"
+        f"<td>{'Yes' if p['trending'] else 'No'}</td></tr>"
         for p in products
-    ) or '<tr><td colspan="3" class="empty">No products scored yet.</td></tr>'
+    ) or '<tr><td colspan="6" class="empty">No products scored yet.</td></tr>'
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -200,7 +226,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 <section class="card">
 <table id="products-table">
 <caption>Scored products</caption>
-<thead><tr><th scope="col">Product</th><th scope="col">Score</th><th scope="col">Rating</th></tr></thead>
+<thead><tr><th scope="col">Product</th><th scope="col">Score</th><th scope="col">Rating</th><th scope="col">Best supplier</th><th scope="col">Profit per unit (margin)</th><th scope="col">Trending now</th></tr></thead>
 <tbody>
 {product_rows}
 </tbody>
@@ -245,7 +271,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 def build_site(out_dir):
     database.initialize_database()
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    page = render_html(latest_trends(), score_stored_products(), generated_at)
+    trends = latest_trends()
+    trend_names = [t["product_name"] for t in trends]
+    page = render_html(trends, product_details(trend_names), generated_at)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(page, encoding="utf-8")

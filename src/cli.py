@@ -8,6 +8,11 @@ Usage:
   python -m src.cli delete ID
   python -m src.cli score [--id ID]
   python -m src.cli collect [--geo US]
+  python -m src.cli supplier-add PRODUCT_ID NAME SOURCE UNIT_PRICE MIN_ORDER SHIPPING_DAYS RATING [--url URL]
+  python -m src.cli suppliers PRODUCT_ID
+  python -m src.cli supplier-delete SUPPLIER_ID
+  python -m src.cli set-retail PRODUCT_ID PRICE
+  python -m src.cli profit PRODUCT_ID [--shipping X] [--fee PCT] [--ad X]
 """
 
 import argparse
@@ -15,6 +20,7 @@ import sys
 
 from src import database
 from src.analyzer import Product, analyze_product
+from src.suppliers import estimate_profit, rank_suppliers
 
 
 def score_stored_products(product_id=None):
@@ -60,6 +66,32 @@ def build_parser():
 
     collect = sub.add_parser("collect", help="Collect Google Trends data")
     collect.add_argument("--geo", default="US")
+
+    sadd = sub.add_parser("supplier-add", help="Add a supplier to a product")
+    sadd.add_argument("product_id", type=int)
+    sadd.add_argument("name")
+    sadd.add_argument("source", help="Where the listing is, e.g. alibaba, aliexpress, manual")
+    sadd.add_argument("unit_price", type=float)
+    sadd.add_argument("min_order", type=int)
+    sadd.add_argument("shipping_days", type=float)
+    sadd.add_argument("rating", type=float, help="0 to 5")
+    sadd.add_argument("--url", default=None)
+
+    ssup = sub.add_parser("suppliers", help="Rank suppliers for a product")
+    ssup.add_argument("product_id", type=int)
+
+    sdel = sub.add_parser("supplier-delete", help="Delete a supplier by ID")
+    sdel.add_argument("supplier_id", type=int)
+
+    retail = sub.add_parser("set-retail", help="Set a product's selling price")
+    retail.add_argument("product_id", type=int)
+    retail.add_argument("price", type=float)
+
+    prof = sub.add_parser("profit", help="Estimate profit using the best supplier")
+    prof.add_argument("product_id", type=int)
+    prof.add_argument("--shipping", type=float, default=0.0, help="Shipping cost per unit to the customer")
+    prof.add_argument("--fee", type=float, default=0.0, help="Platform fee, percent of retail price")
+    prof.add_argument("--ad", type=float, default=0.0, help="Advertising cost per sale")
 
     return parser
 
@@ -116,6 +148,71 @@ def main(argv=None):
             for observation in observations:
                 database.add_market_observation(observation)
             print(f"Saved {len(observations)} observations for {args.geo.upper()}.")
+
+        elif args.command == "supplier-add":
+            database.initialize_database()
+            sid = database.add_supplier(
+                args.product_id, args.name, args.source, args.unit_price,
+                args.min_order, args.shipping_days, args.rating, args.url,
+            )
+            print(f"Added supplier {sid}: {args.name.strip()}")
+
+        elif args.command == "suppliers":
+            database.initialize_database()
+            ranked = rank_suppliers(database.get_suppliers(args.product_id))
+            if not ranked:
+                print("No suppliers for this product.")
+            for r in ranked:
+                print(
+                    f"{r['supplier_id']}\t{r['supplier_name']}\t{r['source']}\t"
+                    f"price={r['unit_price']}\tmoq={r['min_order']}\t"
+                    f"ship_days={r['shipping_days']}\trating={r['rating']}\tscore={r['score']}"
+                )
+
+        elif args.command == "supplier-delete":
+            database.initialize_database()
+            if database.delete_supplier(args.supplier_id):
+                print(f"Deleted supplier {args.supplier_id}.")
+            else:
+                print(f"No supplier with ID {args.supplier_id}.")
+                return 1
+
+        elif args.command == "set-retail":
+            database.initialize_database()
+            if database.set_retail_price(args.product_id, args.price):
+                print(f"Set retail price for product {args.product_id}.")
+            else:
+                print(f"No product with ID {args.product_id}.")
+                return 1
+
+        elif args.command == "profit":
+            database.initialize_database()
+            ranked = rank_suppliers(database.get_suppliers(args.product_id))
+            product = next(
+                (p for p in database.get_products() if p["id"] == args.product_id), None
+            )
+            if product is None:
+                print(f"No product with ID {args.product_id}.")
+                return 1
+            if product["retail_price"] is None:
+                print("Set a selling price first with set-retail.")
+                return 1
+            if not ranked:
+                print("Add a supplier first with supplier-add.")
+                return 1
+            best = ranked[0]
+            result = estimate_profit(
+                retail_price=product["retail_price"],
+                unit_cost=best["unit_price"],
+                shipping_cost=args.shipping,
+                platform_fee_pct=args.fee,
+                ad_cost_per_sale=args.ad,
+            )
+            print(
+                f"Best supplier: {best['supplier_name']} (score {best['score']})\n"
+                f"Profit per unit: {result['profit_per_unit']}\n"
+                f"Margin: {result['margin_pct']}%"
+            )
 
     except ValueError as error:
         print(f"Error: {error}", file=sys.stderr)
