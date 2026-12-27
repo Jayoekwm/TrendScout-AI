@@ -31,6 +31,17 @@ python3 -m src.cli collect --geo US
 
 Data is stored in `trendscout.db` in the project folder.
 
+## Chat with your data (local)
+
+Ask questions about your products, suppliers, profit estimates and trends from your own computer. Nothing is served publicly.
+
+```bash
+export GEMINI_API_KEY=your-key     # Windows: set GEMINI_API_KEY=your-key
+python3 -m src.chat
+```
+
+Type `/reset` to clear the conversation and `/quit` to exit.
+
 ## Limitations
 
 - Google Trends RSS gives trending topic rankings, not absolute search volume.
