@@ -52,34 +52,70 @@ def render_html(trends, products, generated_at):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrendScout AI</title>
 <style>
-body {{ font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 960px; padding: 0 1rem; color: #1a1a1a; }}
+:root {{
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --text: #1a1a1a;
+  --muted: #5c5c5c;
+  --border: #d6d6d6;
+  --header-bg: #f5f5f5;
+  --focus: #0b5cad;
+}}
+@media (prefers-color-scheme: dark) {{
+  :root {{
+    --bg: #121212;
+    --text: #f0f0f0;
+    --muted: #b8b8b8;
+    --border: #3a3a3a;
+    --header-bg: #1e1e1e;
+    --focus: #8ab4f8;
+  }}
+}}
+html {{ background: var(--bg); color: var(--text); }}
+body {{ font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 960px; padding: 0 1rem; line-height: 1.5; }}
 h1 {{ margin-bottom: 0.2rem; }}
-.updated {{ color: #666; margin-top: 0; }}
+.updated {{ color: var(--muted); margin-top: 0; }}
+.skip-link {{ position: absolute; left: 1rem; top: -4rem; background: var(--bg); color: var(--text); padding: 0.5rem 1rem; border: 2px solid var(--focus); }}
+.skip-link:focus {{ top: 1rem; }}
 table {{ width: 100%; border-collapse: collapse; margin-bottom: 2rem; }}
-th, td {{ text-align: left; padding: 0.5rem; border-bottom: 1px solid #ddd; }}
-th {{ background: #f5f5f5; }}
+caption {{ caption-side: top; text-align: left; font-weight: 600; padding: 0.5rem 0; }}
+th, td {{ text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); }}
+th {{ background: var(--header-bg); }}
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {{
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}}
+@media (prefers-reduced-motion: reduce) {{
+  *, *::before, *::after {{ animation: none !important; transition: none !important; scroll-behavior: auto !important; }}
+}}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
 <h1>TrendScout AI</h1>
 <p class="updated">Last updated {html.escape(generated_at)}. Refreshed automatically every few hours.</p>
+</header>
+<main id="content">
 
-<h2>Trending topics (Google Trends, US)</h2>
 <table>
-<thead><tr><th>Rank</th><th>Topic</th><th>Geo</th><th>Observed</th></tr></thead>
+<caption>Trending topics (Google Trends, US)</caption>
+<thead><tr><th scope="col">Rank</th><th scope="col">Topic</th><th scope="col">Geo</th><th scope="col">Observed</th></tr></thead>
 <tbody>
 {trend_rows}
 </tbody>
 </table>
 
-<h2>Scored products</h2>
 <table>
-<thead><tr><th>Product</th><th>Score</th><th>Rating</th></tr></thead>
+<caption>Scored products</caption>
+<thead><tr><th scope="col">Product</th><th scope="col">Score</th><th scope="col">Rating</th></tr></thead>
 <tbody>
 {product_rows}
 </tbody>
 </table>
+
 <p>Scores are a preliminary guide, not financial advice.</p>
+</main>
 </body>
 </html>
 """
