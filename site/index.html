@@ -23,7 +23,7 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
   .wide { grid-column: 1 / -1; }
   label { font-size: .85rem; color: var(--muted); }
-  input { display: block; width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: .6rem; padding: .6rem; }
+  input, select { display: block; width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: .6rem; padding: .6rem; }
   button { font: inherit; cursor: pointer; }
   .primary { background: var(--accent); color: #fff; border: 0; border-radius: .6rem; padding: .7rem; }
   .link { background: none; border: 0; color: var(--accent); padding: 0; }
@@ -55,7 +55,12 @@
   <section>
     <h2>Product interest this week</h2>
     <small>Wikipedia page views compared with last week. Interest, not sales.</small>
+    <div class="grid" style="margin-top:.6rem">
+      <input id="search" type="search" placeholder="Search products" aria-label="Search products">
+      <select id="category" aria-label="Category"><option value="">All categories</option></select>
+    </div>
     <div id="interest"></div>
+    <button type="button" class="link" id="more" hidden>Show more</button>
   </section>
 
   <section>
@@ -122,6 +127,34 @@ function researchLinks(name) {
   return box;
 }
 
+function setupInterest(all) {
+  let limit = 10;
+  for (const name of [...new Set(all.map((i) => i.category))].sort()) {
+    $("category").append(el("option", name));
+  }
+
+  const show = () => {
+    const query = $("search").value.trim().toLowerCase();
+    const category = $("category").value;
+    const matches = all.filter((i) =>
+      i.name.toLowerCase().includes(query) && (!category || i.category === category));
+    $("interest").replaceChildren();
+    for (const i of matches.slice(0, limit)) {
+      const item = el("article");
+      const top = el("div", undefined, "row");
+      top.append(el("b", i.name), el("b", `${i.change_percent > 0 ? "+" : ""}${i.change_percent}%`, i.change_percent > 0 ? "good" : "bad"));
+      item.append(top, el("div", `${i.weekly_views.toLocaleString()} views · ${i.category}`, "muted"), researchLinks(i.name));
+      $("interest").append(item);
+    }
+    if (all.length && !matches.length) $("interest").append(el("p", "No products match.", "muted"));
+    $("more").hidden = matches.length <= limit;
+  };
+
+  $("search").oninput = $("category").onchange = () => { limit = 10; show(); };
+  $("more").onclick = () => { limit += 20; show(); };
+  show();
+}
+
 fetch("trends.json", { cache: "no-store" })
   .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
   .then((data) => {
@@ -132,25 +165,7 @@ fetch("trends.json", { cache: "no-store" })
       $("summary").textContent = data.ai_summary;
     }
     if (!interest.length) $("interest").append(el("p", "Interest data is not available right now.", "muted"));
-    for (const i of interest) {
-      const item = el("article");
-      const top = el("div", undefined, "row");
-      top.append(el("b", i.name), el("b", `${i.change_percent > 0 ? "+" : ""}${i.change_percent}%`, i.change_percent > 0 ? "good" : "bad"));
-      item.append(top, el("div", `${i.weekly_views.toLocaleString()} views`, "muted"), researchLinks(i.name));
-      $("interest").append(item);
-    }
-    $("updated").textContent =
-      `Scanned ${data.scanned} trending searches, ${new Date(data.updated_at).toLocaleString()}`;
-    if (!data.trends.length) {
-      $("trends").append(el("p", "No product searches are trending right now. Sports and news are filtered out.", "muted"));
-    }
-    for (const t of data.trends) {
-      const item = el("article");
-      const top = el("div", undefined, "row");
-      top.append(el("b", t.title), el("span", t.searches ? `${t.searches.toLocaleString()}+ searches` : "", "muted"));
-      item.append(top, researchLinks(t.title));
-      $("trends").append(item);
-    }
+    setupInterest(interest);
     for (const group of data.ebay || []) {
       $("ebay").hidden = false;
       $("listings").append(el("h3", group.search));

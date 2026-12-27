@@ -68,7 +68,7 @@ def load_interest(lines):
 
     for line in lines:
         time.sleep(1.5)  # stay within Wikimedia's rate limit
-        name, _, article = line.partition("|")
+        *category, name, article = line.split("|")
 
         try:
             stats = fetch_interest(article.strip())
@@ -77,7 +77,11 @@ def load_interest(lines):
             continue
 
         if stats:
-            results.append({"name": name.strip(), **stats})
+            results.append({
+                "name": name.strip(),
+                "category": category[0].strip() if category else "Other",
+                **stats,
+            })
 
     return sorted(results, key=lambda r: r["change_percent"], reverse=True)
 
@@ -136,7 +140,7 @@ def main():
     )
 
     for item in payload["interest"]:
-        print(f"{item['name']}: {item['change_percent']:+}%")
+        print(f"{item['name']}: {item['change_percent']:+}% ({item['weekly_views']} views)")
 
     print(f"eBay searches: {len(payload['ebay'])}")
     print(f"AI summary: {'yes' if payload['ai_summary'] else 'no'}")

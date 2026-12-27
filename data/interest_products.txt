@@ -1,13 +1,111 @@
-# Display name | Wikipedia article title
-AirPods|AirPods
-Air fryer|Air_fryer
-Electric blanket|Electric_blanket
-Humidifier|Humidifier
-Water bottle|Water_bottle
-Headphones|Headphones
-Smartwatch|Smartwatch
-Lego|Lego
-Perfume|Perfume
-Teeth whitening|Tooth_whitening
-Video projector|Video_projector
-Vacuum cleaner|Vacuum_cleaner
+# Category | Display name | Wikipedia article title
+Tech|AirPods|AirPods
+Tech|Headphones|Headphones
+Tech|Smartwatch|Smartwatch
+Tech|Smart speaker|Smart_speaker
+Tech|Tablet computer|Tablet_computer
+Tech|Laptop|Laptop
+Tech|Computer keyboard|Computer_keyboard
+Tech|Computer mouse|Computer_mouse
+Tech|Webcam|Webcam
+Tech|Computer monitor|Computer_monitor
+Tech|Video projector|Video_projector
+Tech|Action camera|Action_camera
+Tech|Instant camera|Instant_camera
+Tech|Microphone|Microphone
+Tech|Loudspeaker|Loudspeaker
+Tech|E-reader|E-reader
+Tech|Video game console|Video_game_console
+Tech|Game controller|Game_controller
+Tech|Virtual reality headset|Virtual_reality_headset
+Tech|Dashcam|Dashcam
+Tech|Activity tracker|Activity_tracker
+Tech|Smart ring|Smart_ring
+Tech|Smartglasses|Smartglasses
+Tech|Electric toothbrush|Electric_toothbrush
+Home and kitchen|Air fryer|Air_fryer
+Home and kitchen|Blender|Blender
+Home and kitchen|Coffeemaker|Coffeemaker
+Home and kitchen|Espresso machine|Espresso_machine
+Home and kitchen|Kettle|Kettle
+Home and kitchen|Toaster|Toaster
+Home and kitchen|Slow cooker|Slow_cooker
+Home and kitchen|Pressure cooker|Pressure_cooker
+Home and kitchen|Rice cooker|Rice_cooker
+Home and kitchen|Microwave oven|Microwave_oven
+Home and kitchen|Waffle iron|Waffle_iron
+Home and kitchen|Cutting board|Cutting_board
+Home and kitchen|Frying pan|Frying_pan
+Home and kitchen|Lunchbox|Lunchbox
+Home and kitchen|Vacuum flask|Vacuum_flask
+Home and kitchen|Water bottle|Water_bottle
+Home and kitchen|Vacuum cleaner|Vacuum_cleaner
+Home and kitchen|Robotic vacuum cleaner|Robotic_vacuum_cleaner
+Home and kitchen|Air purifier|Air_purifier
+Home and kitchen|Humidifier|Humidifier
+Home and kitchen|Dehumidifier|Dehumidifier
+Home and kitchen|Electric blanket|Electric_blanket
+Home and kitchen|Pillow|Pillow
+Home and kitchen|Mattress|Mattress
+Home and kitchen|Candle|Candle
+Home and kitchen|Lava lamp|Lava_lamp
+Home and kitchen|LED strip light|LED_strip_light
+Home and kitchen|Air freshener|Air_freshener
+Beauty and care|Perfume|Perfume
+Beauty and care|Tooth whitening|Tooth_whitening
+Beauty and care|Hair dryer|Hair_dryer
+Beauty and care|Hair iron|Hair_iron
+Beauty and care|Hair clipper|Hair_clipper
+Beauty and care|Electric razor|Electric_razor
+Beauty and care|Lip balm|Lip_balm
+Beauty and care|Lipstick|Lipstick
+Beauty and care|Mascara|Mascara
+Beauty and care|Sunscreen|Sunscreen
+Beauty and care|Nail polish|Nail_polish
+Beauty and care|Heating pad|Heating_pad
+Fitness and outdoors|Yoga mat|Yoga_mat
+Fitness and outdoors|Dumbbell|Dumbbell
+Fitness and outdoors|Kettlebell|Kettlebell
+Fitness and outdoors|Treadmill|Treadmill
+Fitness and outdoors|Stationary bicycle|Stationary_bicycle
+Fitness and outdoors|Jump rope|Jump_rope
+Fitness and outdoors|Tent|Tent
+Fitness and outdoors|Sleeping bag|Sleeping_bag
+Fitness and outdoors|Hammock|Hammock
+Fitness and outdoors|Backpack|Backpack
+Fitness and outdoors|Flashlight|Flashlight
+Fitness and outdoors|Headlamp|Headlamp
+Fitness and outdoors|Umbrella|Umbrella
+Fitness and outdoors|Skateboard|Skateboard
+Fitness and outdoors|Kick scooter|Kick_scooter
+Fitness and outdoors|Electric bicycle|Electric_bicycle
+Fashion|Sneakers|Sneakers
+Fashion|Hoodie|Hoodie
+Fashion|Crocs|Crocs
+Fashion|Ugg boots|Ugg_boots
+Fashion|Sunglasses|Sunglasses
+Fashion|Watch|Watch
+Fashion|Handbag|Handbag
+Fashion|Wallet|Wallet
+Fashion|Sock|Sock
+Fashion|Pajamas|Pajamas
+Toys and hobbies|Lego|Lego
+Toys and hobbies|Jigsaw puzzle|Jigsaw_puzzle
+Toys and hobbies|Board game|Board_game
+Toys and hobbies|Stuffed toy|Stuffed_toy
+Toys and hobbies|Squishmallows|Squishmallows
+Toys and hobbies|Rubik's Cube|Rubik's_Cube
+Toys and hobbies|Fidget spinner|Fidget_spinner
+Toys and hobbies|Action figure|Action_figure
+Toys and hobbies|Doll|Doll
+Toys and hobbies|Kite|Kite
+Toys and hobbies|Labubu|Labubu
+Toys and hobbies|Fountain pen|Fountain_pen
+Pets, baby and office|Cat tree|Cat_tree
+Pets, baby and office|Dog toy|Dog_toy
+Pets, baby and office|Aquarium|Aquarium
+Pets, baby and office|Standing desk|Standing_desk
+Pets, baby and office|Office chair|Office_chair
+Pets, baby and office|Whiteboard|Whiteboard
+Pets, baby and office|Baby monitor|Baby_monitor
+Pets, baby and office|Child safety seat|Child_safety_seat

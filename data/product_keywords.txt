@@ -27,3 +27,95 @@ tumbler
 vacuum
 water bottle
 whitening strips
+smart speaker
+tablet computer
+laptop
+computer keyboard
+computer mouse
+webcam
+computer monitor
+video projector
+action camera
+instant camera
+microphone
+loudspeaker
+e-reader
+video game console
+game controller
+virtual reality headset
+dashcam
+activity tracker
+smart ring
+smartglasses
+electric toothbrush
+coffeemaker
+espresso machine
+toaster
+slow cooker
+pressure cooker
+rice cooker
+microwave oven
+waffle iron
+cutting board
+frying pan
+lunchbox
+vacuum flask
+vacuum cleaner
+robotic vacuum cleaner
+air purifier
+dehumidifier
+electric blanket
+pillow
+mattress
+lava lamp
+led strip light
+air freshener
+tooth whitening
+hair dryer
+hair iron
+hair clipper
+electric razor
+lip balm
+lipstick
+mascara
+sunscreen
+nail polish
+heating pad
+yoga mat
+dumbbell
+kettlebell
+treadmill
+stationary bicycle
+jump rope
+sleeping bag
+hammock
+flashlight
+headlamp
+umbrella
+skateboard
+kick scooter
+electric bicycle
+hoodie
+crocs
+ugg boots
+sunglasses
+handbag
+wallet
+pajamas
+jigsaw puzzle
+board game
+stuffed toy
+squishmallows
+rubik's cube
+fidget spinner
+action figure
+labubu
+fountain pen
+cat tree
+dog toy
+aquarium
+standing desk
+office chair
+whiteboard
+baby monitor
+child safety seat
