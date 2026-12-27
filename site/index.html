@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrendScout AI</title>
+<style>
+  :root { --bg: #f5f6fa; --card: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb; --accent: #4f46e5; --good: #059669; --bad: #dc2626; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0f19; --card: #151b2b; --text: #f3f4f6; --muted: #9ca3af; --line: #273044; --accent: #818cf8; --good: #34d399; --bad: #f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  header { background: linear-gradient(135deg, #312e81, #4f46e5 60%, #0ea5e9); color: #fff; padding: 1.75rem 1rem 3.5rem; }
+  header div, main { max-width: 40rem; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.8rem; }
+  h2 { margin: 0 0 .25rem; font-size: 1.15rem; }
+  main { padding: 0 1rem 2rem; margin-top: -2.25rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; margin-bottom: 1rem; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; text-align: center; }
+  .stats b { display: block; font-size: 1.25rem; overflow-wrap: anywhere; }
+  small, .muted { color: var(--muted); font-size: .85rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .wide { grid-column: 1 / -1; }
+  label { font-size: .85rem; color: var(--muted); }
+  input { display: block; width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: .6rem; padding: .6rem; }
+  button { font: inherit; cursor: pointer; }
+  .primary { background: var(--accent); color: #fff; border: 0; border-radius: .6rem; padding: .7rem; }
+  .link { background: none; border: 0; color: var(--accent); padding: 0; }
+  article { border-top: 1px solid var(--line); padding: .75rem 0; }
+  .row { display: flex; justify-content: space-between; gap: 1rem; }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  .links { display: flex; flex-wrap: wrap; gap: .75rem; font-size: .85rem; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>TrendScout AI</h1>
+  <span>Find products worth testing</span>
+</div></header>
+<main>
+  <section class="stats">
+    <div><b id="count">0</b><small>Your products</small></div>
+    <div><b id="best">–</b><small>Top pick</small></div>
+    <div><b id="found">–</b><small>Rising topics</small></div>
+  </section>
+
+  <section id="ai" hidden>
+    <h2>AI take</h2>
+    <p id="summary" style="white-space: pre-line"></p>
+    <small>Written by AI. It can be wrong, so check before spending money.</small>
+  </section>
+
+  <section>
+    <h2>Product interest this week</h2>
+    <small>Wikipedia page views compared with last week. Interest, not sales.</small>
+    <div id="interest"></div>
+  </section>
+
+  <section>
+    <h2>Trending product searches</h2>
+    <small id="updated">Loading…</small>
+    <div id="trends"></div>
+  </section>
+
+  <section id="ebay" hidden>
+    <h2>Listings on eBay</h2>
+    <small>Current listings from eBay, not sales data.</small>
+    <div id="listings"></div>
+  </section>
+
+  <section>
+    <h2>Add a product</h2>
+    <form id="form" class="grid">
+      <label class="wide">Product name <input name="name" required maxlength="60"></label>
+      <label>Selling price ($) <input name="price" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
+      <label>Product cost ($) <input name="cost" type="number" step="0.01" min="0" inputmode="decimal" required></label>
+      <label>Shipping ($) <input name="shipping" type="number" step="0.01" min="0" inputmode="decimal" value="0" required></label>
+      <label>Platform fee (%) <input name="fee" type="number" step="0.1" min="0" max="100" inputmode="decimal" value="5" required></label>
+      <label class="wide">Bought in past month, if a listing shows it (optional) <input name="demand" type="number" step="1" min="0" inputmode="numeric"></label>
+      <button class="primary wide" id="submit">Add product</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Your ranking</h2>
+    <small>Saved only in this browser. Ads, refunds and taxes are not included.</small>
+    <div class="links">
+      <button type="button" class="link" id="sort">Sort: profit</button>
+      <button type="button" class="link" id="export">Back up</button>
+      <label class="link">Restore <input type="file" id="import" accept=".json" hidden></label>
+    </div>
+    <div id="products"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function researchLinks(name) {
+  const q = encodeURIComponent(name);
+  const box = el("div", undefined, "links");
+  [["Amazon", `https://www.amazon.com/s?k=${q}`],
+   ["eBay sold", `https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`],
+   ["Walmart", `https://www.walmart.com/search?q=${q}`],
+   ["Google Trends", `https://trends.google.com/trends/explore?geo=US&q=${q}`]
+  ].forEach(([label, url]) => {
+    const a = el("a", label);
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    box.append(a);
+  });
+  return box;
+}
+
+fetch("trends.json", { cache: "no-store" })
+  .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+  .then((data) => {
+    const interest = data.interest || [];
+    $("found").textContent = interest.filter((i) => i.change_percent > 0).length;
+    if (data.ai_summary) {
+      $("ai").hidden = false;
+      $("summary").textContent = data.ai_summary;
+    }
+    if (!interest.length) $("interest").append(el("p", "Interest data is not available right now.", "muted"));
+    for (const i of interest) {
+      const item = el("article");
+      const top = el("div", undefined, "row");
+      top.append(el("b", i.name), el("b", `${i.change_percent > 0 ? "+" : ""}${i.change_percent}%`, i.change_percent > 0 ? "good" : "bad"));
+      item.append(top, el("div", `${i.weekly_views.toLocaleString()} views`, "muted"), researchLinks(i.name));
+      $("interest").append(item);
+    }
+    $("updated").textContent =
+      `Scanned ${data.scanned} trending searches, ${new Date(data.updated_at).toLocaleString()}`;
+    if (!data.trends.length) {
+      $("trends").append(el("p", "No product searches are trending right now. Sports and news are filtered out.", "muted"));
+    }
+    for (const t of data.trends) {
+      const item = el("article");
+      const top = el("div", undefined, "row");
+      top.append(el("b", t.title), el("span", t.searches ? `${t.searches.toLocaleString()}+ searches` : "", "muted"));
+      item.append(top, researchLinks(t.title));
+      $("trends").append(item);
+    }
+    for (const group of data.ebay || []) {
+      $("ebay").hidden = false;
+      $("listings").append(el("h3", group.search));
+      for (const listing of group.listings) {
+        const item = el("article");
+        const a = el("a", listing.title);
+        a.href = listing.url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        item.append(a, el("div", listing.price ? `${listing.currency} ${listing.price}` : "", "muted"));
+        $("listings").append(item);
+      }
+    }
+  })
+  .catch(() => { $("updated").textContent = "Trends are not available right now."; });
+
+let products = [];
+let editing = null;
+let sortByDemand = false;
+try {
+  const stored = JSON.parse(localStorage.getItem("products"));
+  if (Array.isArray(stored)) products = stored;
+} catch {}
+
+const profit = (p) => p.price - p.cost - p.shipping - p.price * p.fee / 100;
+const money = (v) => `${v < 0 ? "-" : ""}$${Math.abs(v).toFixed(2)}`;
+
+function render() {
+  products.sort((a, b) => sortByDemand
+    ? (b.demand || 0) - (a.demand || 0) || profit(b) - profit(a)
+    : profit(b) - profit(a));
+  $("products").replaceChildren();
+  $("count").textContent = products.length;
+  const best = [...products].sort((a, b) => profit(b) - profit(a))[0];
+  $("best").textContent = best && profit(best) > 0 ? best.name : "–";
+
+  if (!products.length) {
+    $("products").append(el("p", "Add a product to see how much each sale could make.", "muted"));
+  }
+
+  products.forEach((p, i) => {
+    const value = profit(p);
+    const margin = value / p.price * 100;
+    const item = el("article");
+    const top = el("div", undefined, "row");
+    top.append(el("b", `${i + 1}. ${p.name}`), el("b", money(value), value > 0 ? "good" : "bad"));
+
+    const breakEven = p.fee < 100 ? money((p.cost + p.shipping) / (1 - p.fee / 100)) : "none";
+    const remove = el("button", "Remove", "link");
+    remove.onclick = () => { products.splice(i, 1); editing = null; resetForm(); save(); };
+    const edit = el("button", "Edit", "link");
+    edit.onclick = () => {
+      editing = p;
+      const fields = $("form").elements;
+      for (const key of ["name", "price", "cost", "shipping", "fee", "demand"]) fields[key].value = p[key] ?? "";
+      $("submit").textContent = "Save changes";
+      $("form").scrollIntoView();
+    };
+    const actions = el("span", undefined, "links");
+    actions.append(edit, remove);
+    const bottom = el("div", undefined, "row");
+    bottom.append(el("span", `${margin.toFixed(0)}% margin · break-even ${breakEven}${p.demand ? ` · ${p.demand.toLocaleString()} bought/month` : ""}`, "muted"), actions);
+
+    item.append(top, bottom, researchLinks(p.name));
+    $("products").append(item);
+  });
+}
+
+function save() {
+  try { localStorage.setItem("products", JSON.stringify(products)); } catch {}
+  render();
+}
+
+function resetForm() {
+  $("form").reset();
+  $("submit").textContent = "Add product";
+}
+
+function clean(p) {
+  const out = { name: String(p.name || "").trim().slice(0, 60) };
+  for (const key of ["price", "cost", "shipping", "fee", "demand"]) out[key] = Number(p[key]) || 0;
+  return out.name && out.price > 0 && out.cost >= 0 && out.shipping >= 0 && out.fee >= 0 ? out : null;
+}
+
+$("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const product = clean(Object.fromEntries(new FormData(event.target)));
+  if (!product) return;
+  if (editing) products[products.indexOf(editing)] = product;
+  else products.push(product);
+  editing = null;
+  resetForm();
+  save();
+});
+
+$("sort").onclick = () => {
+  sortByDemand = !sortByDemand;
+  $("sort").textContent = sortByDemand ? "Sort: demand" : "Sort: profit";
+  render();
+};
+
+$("export").onclick = () => {
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(products)], { type: "application/json" }));
+  a.download = "trendscout-products.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+$("import").onchange = async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const loaded = JSON.parse(await file.text()).map(clean).filter(Boolean);
+    if (loaded.length && confirm(`Replace your list with ${loaded.length} products?`)) {
+      products = loaded;
+      editing = null;
+      resetForm();
+      save();
+    }
+  } catch {
+    alert("That file is not a TrendScout backup.");
+  }
+  event.target.value = "";
+};
+
+render();
+</script>
+</body>
+</html>

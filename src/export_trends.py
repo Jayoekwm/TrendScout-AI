@@ -7,6 +7,7 @@ Run from the repo folder:  python -m src.export_trends
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -66,6 +67,7 @@ def load_interest(lines):
     results = []
 
     for line in lines:
+        time.sleep(1.5)  # stay within Wikimedia's rate limit
         name, _, article = line.partition("|")
 
         try:
@@ -126,6 +128,7 @@ def main():
     payload["ebay"] = load_ebay(load_keywords(SEARCHES_PATH))
     payload["interest"] = load_interest(load_keywords(INTEREST_PATH))
     payload["ai_summary"] = load_ai_summary(payload["interest"])
+    OUTPUT_PATH.parent.mkdir(exist_ok=True)
     OUTPUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(
         f"Scanned {payload['scanned']} trends, "

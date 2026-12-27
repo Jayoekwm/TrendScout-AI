@@ -14,8 +14,9 @@ class TestInterestAndAI(unittest.TestCase):
         self.assertEqual(result, {"weekly_views": 105, "change_percent": 50.0})
         self.assertIsNone(weekly_change([1] * 5))
 
+    @patch("src.export_trends.time.sleep")
     @patch("src.export_trends.fetch_interest")
-    def test_interest_sorted_by_change(self, mock_fetch):
+    def test_interest_sorted_by_change(self, mock_fetch, _sleep):
         mock_fetch.side_effect = [
             {"weekly_views": 1, "change_percent": -5.0},
             {"weekly_views": 1, "change_percent": 9.0},
