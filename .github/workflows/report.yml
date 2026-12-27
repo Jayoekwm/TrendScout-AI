@@ -1,0 +1,36 @@
+name: TrendScout Report
+
+# Run it from the Actions tab, or edit your products to get a new report.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - data/profit_inputs.csv
+      - .github/workflows/report.yml
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Create report
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            echo '## TrendScout Report'
+            echo '```'
+            python -m src.main
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
