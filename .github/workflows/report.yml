@@ -24,6 +24,13 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      - name: Check website data
+        run: python -m src.export_trends
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+
       - name: Create report
         shell: bash
         run: |

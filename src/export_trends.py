@@ -12,14 +12,17 @@ from pathlib import Path
 
 import requests
 
+from src.ai import summarize
 from src.collectors.ebay import get_token, search_listings
 from src.collectors.google_trends import GoogleTrendsRSSProvider
+from src.collectors.wikipedia import fetch_interest
 
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = ROOT / "site" / "trends.json"
 KEYWORDS_PATH = ROOT / "data" / "product_keywords.txt"
 SEARCHES_PATH = ROOT / "data" / "ebay_searches.txt"
+INTEREST_PATH = ROOT / "data" / "interest_products.txt"
 
 
 def load_keywords(path=KEYWORDS_PATH):
@@ -57,6 +60,41 @@ def load_ebay(searches):
         return []
 
 
+def load_interest(lines):
+    """Return products sorted by weekly change. Failed lookups are skipped."""
+
+    results = []
+
+    for line in lines:
+        name, _, article = line.partition("|")
+
+        try:
+            stats = fetch_interest(article.strip())
+        except (requests.RequestException, KeyError, ValueError) as error:
+            print(f"Wikipedia request failed for {name}: {error}")
+            continue
+
+        if stats:
+            results.append({"name": name.strip(), **stats})
+
+    return sorted(results, key=lambda r: r["change_percent"], reverse=True)
+
+
+def load_ai_summary(interest):
+    """Return an AI summary, or None if AI is not set up or fails."""
+
+    api_key = os.environ.get("GEMINI_API_KEY")
+
+    if not api_key or not interest:
+        return None
+
+    try:
+        return summarize(api_key, interest)
+    except (requests.RequestException, KeyError, IndexError, ValueError) as error:
+        print(f"AI request failed: {error}")
+        return None
+
+
 def build_payload(observations, keywords):
     traffic = {
         item.product_name: item.value
@@ -86,11 +124,19 @@ def main():
         GoogleTrendsRSSProvider().collect("US"), load_keywords()
     )
     payload["ebay"] = load_ebay(load_keywords(SEARCHES_PATH))
+    payload["interest"] = load_interest(load_keywords(INTEREST_PATH))
+    payload["ai_summary"] = load_ai_summary(payload["interest"])
     OUTPUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(
         f"Scanned {payload['scanned']} trends, "
         f"kept {len(payload['trends'])} product trends."
     )
+
+    for item in payload["interest"]:
+        print(f"{item['name']}: {item['change_percent']:+}%")
+
+    print(f"eBay searches: {len(payload['ebay'])}")
+    print(f"AI summary: {'yes' if payload['ai_summary'] else 'no'}")
 
 
 if __name__ == "__main__":

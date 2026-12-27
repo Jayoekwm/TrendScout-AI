@@ -1,0 +1,13 @@
+# Display name | Wikipedia article title
+AirPods|AirPods
+Air fryer|Air_fryer
+Electric blanket|Electric_blanket
+Humidifier|Humidifier
+Water bottle|Water_bottle
+Headphones|Headphones
+Smartwatch|Smartwatch
+Lego|Lego
+Perfume|Perfume
+Teeth whitening|Tooth_whitening
+Video projector|Video_projector
+Vacuum cleaner|Vacuum_cleaner
