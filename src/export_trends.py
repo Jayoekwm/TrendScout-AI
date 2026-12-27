@@ -5,23 +5,44 @@ Run from the repo folder:  python -m src.export_trends
 """
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 from src.collectors.google_trends import GoogleTrendsRSSProvider
 
 
-OUTPUT_PATH = Path(__file__).resolve().parent.parent / "site" / "trends.json"
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT_PATH = ROOT / "site" / "trends.json"
+KEYWORDS_PATH = ROOT / "data" / "product_keywords.txt"
 
 
-def build_payload(observations):
+def load_keywords(path=KEYWORDS_PATH):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [
+        line.strip() for line in lines
+        if line.strip() and not line.startswith("#")
+    ]
+
+
+def is_product(title, keywords):
+    return any(
+        re.search(rf"\b{re.escape(word)}(?:es|s)?\b", title, re.IGNORECASE)
+        for word in keywords
+    )
+
+
+def build_payload(observations, keywords):
     traffic = {
         item.product_name: item.value
         for item in observations
         if item.metric == "approx_traffic"
     }
 
+    ranked = [item for item in observations if item.metric == "trending_rank"]
+
     return {
+        "scanned": len(ranked),
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "trends": [
             {
@@ -29,16 +50,21 @@ def build_payload(observations):
                 "title": item.product_name,
                 "searches": traffic.get(item.product_name),
             }
-            for item in observations
-            if item.metric == "trending_rank"
+            for item in ranked
+            if is_product(item.product_name, keywords)
         ],
     }
 
 
 def main():
-    payload = build_payload(GoogleTrendsRSSProvider().collect("US"))
+    payload = build_payload(
+        GoogleTrendsRSSProvider().collect("US"), load_keywords()
+    )
     OUTPUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"Wrote {len(payload['trends'])} trends to {OUTPUT_PATH.name}.")
+    print(
+        f"Scanned {payload['scanned']} trends, "
+        f"kept {len(payload['trends'])} product trends."
+    )
 
 
 if __name__ == "__main__":

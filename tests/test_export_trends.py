@@ -1,7 +1,7 @@
 import unittest
 
 from src.collectors.base import MarketObservation
-from src.export_trends import build_payload
+from src.export_trends import build_payload, is_product, load_keywords
 
 
 class TestExportTrends(unittest.TestCase):
@@ -14,9 +14,16 @@ class TestExportTrends(unittest.TestCase):
         ]
 
         self.assertEqual(
-            build_payload(observations)["trends"],
+            build_payload(observations, ["a"])["trends"],
             [{"rank": 1, "title": "A", "searches": 500.0}],
         )
+
+    def test_keeps_products_and_drops_people(self):
+        keywords = load_keywords()
+
+        self.assertTrue(is_product("best phone stands", keywords))
+        self.assertFalse(is_product("fred warner", keywords))
+        self.assertFalse(is_product("pistons vs bulls", keywords))
 
 
 if __name__ == "__main__":

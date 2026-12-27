@@ -1,0 +1,29 @@
+# One product word or phrase per line. Only trends containing one are shown.
+airpods
+air fryer
+backpack
+blender
+charger
+coffee maker
+earbuds
+headphones
+heated blanket
+humidifier
+iphone
+ipad
+keyboard
+lego
+led lights
+macbook
+makeup
+perfume
+phone case
+phone stand
+projector
+skincare
+smartwatch
+sneakers
+tumbler
+vacuum
+water bottle
+whitening strips
