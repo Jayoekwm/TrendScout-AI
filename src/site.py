@@ -15,6 +15,7 @@ from pathlib import Path
 
 from src import database
 from src.cli import score_stored_products
+from src.insights import generate_insights
 from src.suppliers import estimate_profit, is_trending, rank_suppliers
 
 
@@ -56,7 +57,8 @@ def product_details(trend_names):
             "profit": profit,
             "trending": is_trending(row["name"], trend_names),
         })
-    return sorted(details, key=lambda d: d["score"], reverse=True)
+    details = sorted(details, key=lambda d: d["score"], reverse=True)
+    return generate_insights(details)
 
 
 def render_html(trends, products, generated_at):
@@ -77,9 +79,10 @@ def render_html(trends, products, generated_at):
         f"{html.escape(p['rating'])}</span></td>"
         f"<td>{html.escape(p['best_supplier']) if p['best_supplier'] else 'None yet'}</td>"
         f"<td>{('%s (%s%%)' % (p['profit']['profit_per_unit'], p['profit']['margin_pct'])) if p['profit'] else 'Needs price and supplier'}</td>"
-        f"<td>{'Yes' if p['trending'] else 'No'}</td></tr>"
+        f"<td>{'Yes' if p['trending'] else 'No'}</td>"
+        f"<td>{html.escape(p['insight']) if p.get('insight') else '&mdash;'}</td></tr>"
         for p in products
-    ) or '<tr><td colspan="6" class="empty">No products scored yet.</td></tr>'
+    ) or '<tr><td colspan="7" class="empty">No products scored yet.</td></tr>'
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -226,7 +229,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 <section class="card">
 <table id="products-table">
 <caption>Scored products</caption>
-<thead><tr><th scope="col">Product</th><th scope="col">Score</th><th scope="col">Rating</th><th scope="col">Best supplier</th><th scope="col">Profit per unit (margin)</th><th scope="col">Trending now</th></tr></thead>
+<thead><tr><th scope="col">Product</th><th scope="col">Score</th><th scope="col">Rating</th><th scope="col">Best supplier</th><th scope="col">Profit per unit (margin)</th><th scope="col">Trending now</th><th scope="col">AI insight</th></tr></thead>
 <tbody>
 {product_rows}
 </tbody>

@@ -91,7 +91,7 @@ class TestSite(TempDBMixin, unittest.TestCase):
         self.assertNotIn("<Headphones>", page)
         self.assertIn("<main", page)
         self.assertIn('href="#content"', page)
-        self.assertEqual(page.count('scope="col"'), 10)
+        self.assertEqual(page.count('scope="col"'), 11)
         self.assertEqual(page.count("<caption>"), 2)
         self.assertIn("prefers-color-scheme: dark", page)
         self.assertIn("prefers-reduced-motion: reduce", page)
