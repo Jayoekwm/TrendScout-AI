@@ -1,4 +1,4 @@
-name: Update TrendScout
+name: Update TrendScout data
 
 on:
   schedule:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-trendscout
+  group: update-trendscout-data
   cancel-in-progress: false
 
 jobs:
@@ -30,17 +30,12 @@ jobs:
       - name: Collect Google Trends data
         run: |
           python -m src.cli init
-          python -m src.cli collect --geo US || echo "Collection failed; publishing existing data."
+          python -m src.cli collect --geo US || echo "Collection failed; keeping existing data."
 
-      - name: Build private phone version
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python -m src.publish
-
-      - name: Save data and page to repo
+      - name: Save database to repo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f trendscout.db data/snapshot.json public/index.html
-          git diff --cached --quiet || git commit -m "Update trend data and phone page"
+          git add -f trendscout.db
+          git diff --cached --quiet || git commit -m "Update trend data"
           git push
