@@ -16,6 +16,17 @@ from email.utils import parsedate_to_datetime
 from src.collectors.base import DataProvider, MarketObservation
 
 
+def parse_traffic(item):
+    """Return the feed's approximate search count (e.g. "2,000+") or None."""
+
+    for child in item:
+        if child.tag.split("}")[-1] == "approx_traffic":
+            digits = re.sub(r"[,+\s]", "", child.text or "")
+            return float(digits) if digits.isdigit() else None
+
+    return None
+
+
 class GoogleTrendsRSSProvider(DataProvider):
     provider_name = "google_trends_rss"
 
@@ -54,18 +65,25 @@ class GoogleTrendsRSSProvider(DataProvider):
             if observed_at.tzinfo is None:
                 observed_at = observed_at.replace(tzinfo=timezone.utc)
 
-            observations.append(
-                MarketObservation(
-                    product_name=title.strip(),
-                    source=self.provider_name,
-                    metric="trending_rank",
-                    value=float(rank),
-                    unit="rank",
-                    geography=geography,
-                    observed_at=observed_at.isoformat(),
-                    source_url=item.findtext("link"),
+            metrics = [("trending_rank", float(rank), "rank")]
+            traffic = parse_traffic(item)
+
+            if traffic is not None:
+                metrics.append(("approx_traffic", traffic, "searches"))
+
+            for metric, value, unit in metrics:
+                observations.append(
+                    MarketObservation(
+                        product_name=title.strip(),
+                        source=self.provider_name,
+                        metric=metric,
+                        value=value,
+                        unit=unit,
+                        geography=geography,
+                        observed_at=observed_at.isoformat(),
+                        source_url=item.findtext("link"),
+                    )
                 )
-            )
 
         return observations
 
@@ -75,6 +93,8 @@ if __name__ == "__main__":
 
     try:
         results = provider.collect("US")
+
+        results = [r for r in results if r.metric == "trending_rank"]
 
         for result in results:
             print(

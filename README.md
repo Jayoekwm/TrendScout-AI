@@ -28,6 +28,16 @@ through automated research, market analysis, and data-driven insights.
 Build an accessible platform that simplifies product research
 and makes market intelligence more accessible.
 
+## How to Run
+
+```
+pip install -r requirements.txt
+python -m src.main
+```
+
+Put your products and prices in `data/profit_inputs.csv`. The EXAMPLE rows
+are made-up values.
+
 ## Development Status
 
 Early development.

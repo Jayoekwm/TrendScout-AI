@@ -15,7 +15,7 @@ def main():
         add_market_observation(observation)
         saved += 1
 
-    print(f"Collected {len(observations)} trends.")
+    print(f"Collected {len(observations)} observations.")
     print(f"Saved {saved} observations to the database.")
 
 
