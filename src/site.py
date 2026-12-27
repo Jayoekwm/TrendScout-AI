@@ -61,7 +61,80 @@ def product_details(trend_names):
     return generate_insights(details)
 
 
-def render_html(trends, products, generated_at):
+CHAT_CSS = """
+.chat-log { border: 1px solid var(--border); border-radius: 12px; padding: 1rem; height: 320px; overflow-y: auto; background: var(--bg); }
+.chat-msg { margin: 0 0 0.9rem; white-space: pre-wrap; }
+.chat-msg .who { display: block; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.chat-form { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.chat-form label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.chat-form input { flex: 1; font: inherit; padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); }
+.chat-form button { font: inherit; font-weight: 600; padding: 0.7rem 1.2rem; border: 0; border-radius: 10px; background: var(--accent); color: #ffffff; cursor: pointer; }
+.chat-form button:disabled { opacity: 0.6; cursor: default; }
+"""
+
+CHAT_BLOCK = """<section class="card" aria-labelledby="chat-heading">
+<h2 id="chat-heading" class="chat-title">Ask TrendScout</h2>
+<div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Chat history"></div>
+<form class="chat-form" id="chat-form">
+<label for="chat-input">Your question</label>
+<input type="text" id="chat-input" name="question" maxlength="1000" autocomplete="off"
+  placeholder="e.g. Which product has the best margin?">
+<button type="submit" id="chat-send">Send</button>
+</form>
+</section>
+"""
+
+CHAT_SCRIPT = """<script>
+(function () {
+  var log = document.getElementById("chat-log");
+  var form = document.getElementById("chat-form");
+  var input = document.getElementById("chat-input");
+  var send = document.getElementById("chat-send");
+  var history = [];
+
+  function addMessage(who, text) {
+    var p = document.createElement("p");
+    p.className = "chat-msg";
+    var label = document.createElement("span");
+    label.className = "who";
+    label.textContent = who;
+    p.appendChild(label);
+    p.appendChild(document.createTextNode(text));
+    log.appendChild(p);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var question = input.value.trim();
+    if (!question) return;
+    addMessage("You", question);
+    input.value = "";
+    send.disabled = true;
+
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: question, history: history.slice(-10) })
+    })
+      .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
+      .then(function (result) {
+        if (result.ok) {
+          history.push([question, result.body.answer]);
+          addMessage("TrendScout", result.body.answer);
+        } else {
+          addMessage("TrendScout", "Error: " + (result.body.error || "request failed"));
+        }
+      })
+      .catch(function () { addMessage("TrendScout", "Error: could not reach the local server."); })
+      .then(function () { send.disabled = false; input.focus(); });
+  });
+})();
+</script>
+"""
+
+
+def render_html(trends, products, generated_at, include_chat=False):
     trend_rows = "\n".join(
         f"<tr data-search=\"{html.escape(t['product_name'].lower(), quote=True)}\">"
         f"<td class=\"rank\">{int(t['value'])}</td>"
@@ -83,6 +156,10 @@ def render_html(trends, products, generated_at):
         f"<td>{html.escape(p['insight']) if p.get('insight') else '&mdash;'}</td></tr>"
         for p in products
     ) or '<tr><td colspan="7" class="empty">No products scored yet.</td></tr>'
+
+    chat_css = CHAT_CSS if include_chat else ""
+    chat_block = CHAT_BLOCK if include_chat else ""
+    chat_script = CHAT_SCRIPT if include_chat else ""
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -182,6 +259,7 @@ tbody tr:hover {{ background: var(--header-bg); }}
 .disclaimer {{ color: var(--muted); font-size: 0.9rem; }}
 .search {{ margin-bottom: 1.25rem; }}
 .search[hidden], tr[hidden] {{ display: none; }}
+{chat_css}
 .search label {{ display: block; font-weight: 600; margin-bottom: 0.4rem; }}
 .search input {{
   width: 100%; font: inherit; padding: 0.8rem 1rem;
@@ -236,6 +314,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 </table>
 </section>
 
+{chat_block}
 <p class="disclaimer">Scores are a preliminary guide, not financial advice.</p>
 </main>
 <script>
@@ -266,9 +345,19 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   form.addEventListener("submit", function (event) {{ event.preventDefault(); applyFilter(); }});
 }})();
 </script>
+{chat_script}
 </body>
 </html>
 """
+
+
+def build_page(include_chat=False):
+    """Full dashboard HTML from the database. Chat is for local use only."""
+    database.initialize_database()
+    generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    trends = latest_trends()
+    trend_names = [t["product_name"] for t in trends]
+    return render_html(trends, product_details(trend_names), generated_at, include_chat=include_chat)
 
 
 def build_site(out_dir):
