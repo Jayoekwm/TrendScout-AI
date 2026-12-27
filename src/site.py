@@ -38,7 +38,7 @@ RATING_CLASS = {
 }
 
 
-def product_details(trend_names):
+def product_details(trend_names, with_insights=True):
     """Products with best supplier, estimated profit and trending flag."""
     scored = {r["id"]: r for r in score_stored_products()}
     details = []
@@ -58,7 +58,7 @@ def product_details(trend_names):
             "trending": is_trending(row["name"], trend_names),
         })
     details = sorted(details, key=lambda d: d["score"], reverse=True)
-    return generate_insights(details)
+    return generate_insights(details) if with_insights else details
 
 
 CHAT_CSS = """
@@ -86,11 +86,29 @@ CHAT_BLOCK = """<section class="card" aria-labelledby="chat-heading">
 
 CHAT_SCRIPT = """<script>
 (function () {
+  var NEEDS_PASSCODE = __NEEDS_PASSCODE__;
   var log = document.getElementById("chat-log");
   var form = document.getElementById("chat-form");
   var input = document.getElementById("chat-input");
   var send = document.getElementById("chat-send");
   var history = [];
+
+  function passcode() {
+    if (!NEEDS_PASSCODE) return "";
+    try {
+      var saved = localStorage.getItem("ts-passcode");
+      if (saved) return saved;
+    } catch (e) {}
+    var entered = window.prompt("Enter your TrendScout passcode");
+    if (entered) {
+      try { localStorage.setItem("ts-passcode", entered); } catch (e) {}
+    }
+    return entered || "";
+  }
+
+  function forgetPasscode() {
+    try { localStorage.removeItem("ts-passcode"); } catch (e) {}
+  }
 
   function addMessage(who, text) {
     var p = document.createElement("p");
@@ -114,14 +132,17 @@ CHAT_SCRIPT = """<script>
 
     fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-Passcode": passcode() },
       body: JSON.stringify({ question: question, history: history.slice(-10) })
     })
-      .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
+      .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, status: r.status, body: body }; }); })
       .then(function (result) {
         if (result.ok) {
           history.push([question, result.body.answer]);
           addMessage("TrendScout", result.body.answer);
+        } else if (result.status === 401) {
+          forgetPasscode();
+          addMessage("TrendScout", "Wrong passcode. Send your message again to re-enter it.");
         } else {
           addMessage("TrendScout", "Error: " + (result.body.error || "request failed"));
         }
@@ -134,7 +155,7 @@ CHAT_SCRIPT = """<script>
 """
 
 
-def render_html(trends, products, generated_at, include_chat=False):
+def render_html(trends, products, generated_at, include_chat=False, require_passcode=False):
     trend_rows = "\n".join(
         f"<tr data-search=\"{html.escape(t['product_name'].lower(), quote=True)}\">"
         f"<td class=\"rank\">{int(t['value'])}</td>"
@@ -159,13 +180,19 @@ def render_html(trends, products, generated_at, include_chat=False):
 
     chat_css = CHAT_CSS if include_chat else ""
     chat_block = CHAT_BLOCK if include_chat else ""
-    chat_script = CHAT_SCRIPT if include_chat else ""
+    chat_script = (CHAT_SCRIPT.replace("__NEEDS_PASSCODE__", "true" if require_passcode else "false")
+                   if include_chat else "")
 
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b4fd6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TrendScout">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>TrendScout AI</title>
 <style>
 :root {{
@@ -351,13 +378,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 """
 
 
-def build_page(include_chat=False):
+def build_page(include_chat=False, require_passcode=False):
     """Full dashboard HTML from the database. Chat is for local use only."""
     database.initialize_database()
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     trends = latest_trends()
     trend_names = [t["product_name"] for t in trends]
-    return render_html(trends, product_details(trend_names), generated_at, include_chat=include_chat)
+    return render_html(trends, product_details(trend_names), generated_at,
+                       include_chat=include_chat, require_passcode=require_passcode)
 
 
 def build_site(out_dir):
