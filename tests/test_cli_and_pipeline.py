@@ -68,3 +68,44 @@ class TestCLI(TempDBMixin, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSite(TempDBMixin, unittest.TestCase):
+    def test_build_site_writes_trends_and_products(self):
+        from src import site
+
+        response = mock.Mock(content=SAMPLE_RSS)
+        response.raise_for_status = mock.Mock()
+        with mock.patch(
+            "src.collectors.google_trends.requests.get", return_value=response
+        ):
+            run_google_trends.main()
+        cli.main(["add", "<Headphones>", "85", "40", "70"])
+
+        out = Path(self.tmp.name) / "site"
+        page = site.build_site(out).read_text(encoding="utf-8")
+        self.assertIn("Trend One", page)
+        self.assertIn("Trend Two", page)
+        self.assertIn("73.0", page)
+        self.assertIn("&lt;Headphones&gt;", page)
+        self.assertNotIn("<Headphones>", page)
+        self.assertIn("<main", page)
+        self.assertIn('href="#content"', page)
+        self.assertEqual(page.count('scope="col"'), 7)
+        self.assertEqual(page.count("<caption>"), 2)
+        self.assertIn("prefers-color-scheme: dark", page)
+        self.assertIn("prefers-reduced-motion: reduce", page)
+        self.assertIn("focus-visible", page)
+
+
+class TestSearch(TempDBMixin, unittest.TestCase):
+    def test_search_form_and_script_present(self):
+        from src import site
+
+        cli.main(["add", "Desk Lamp", "50", "60", "45"])
+        page = site.build_site(Path(self.tmp.name) / "s").read_text(encoding="utf-8")
+        self.assertIn('<label for="search-input">', page)
+        self.assertIn('type="search"', page)
+        self.assertIn('aria-live="polite"', page)
+        self.assertIn('data-search="desk lamp"', page)
+        self.assertIn("form.hidden = false", page)
