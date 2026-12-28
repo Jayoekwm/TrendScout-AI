@@ -65,6 +65,12 @@ class TestCLI(TempDBMixin, unittest.TestCase):
     def test_delete_missing_returns_error_code(self):
         self.assertEqual(cli.main(["delete", "999"]), 1)
 
+    def test_score_missing_id_returns_error_code(self):
+        self.assertEqual(cli.main(["score", "--id", "999"]), 1)
+
+    def test_score_without_products_still_succeeds(self):
+        self.assertEqual(cli.main(["score"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

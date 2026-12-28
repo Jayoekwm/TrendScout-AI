@@ -136,6 +136,9 @@ def main(argv=None):
             database.initialize_database()
             results = score_stored_products(args.id)
             if not results:
+                if args.id is not None:
+                    print(f"No product with ID {args.id}.")
+                    return 1
                 print("No products to score.")
             for r in results:
                 print(f"{r['id']}\t{r['product']}\t{r['score']}\t{r['rating']}")

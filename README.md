@@ -27,9 +27,18 @@ python3 -m src.cli delete 1
 
 # Collect Google Trends data for a country (needs internet access)
 python3 -m src.cli collect --geo US
+
+# Track suppliers and estimate profit
+python3 -m src.cli supplier-add 1 "Factory A" alibaba 12.5 100 15 4.5 --url https://example.com
+python3 -m src.cli suppliers 1
+python3 -m src.cli supplier-delete 1
+python3 -m src.cli set-retail 1 49.99
+python3 -m src.cli profit 1 --shipping 3 --fee 10 --ad 2
 ```
 
 Data is stored in `trendscout.db` in the project folder.
+
+Run `python3 -m src.cli --help` for the full list of commands.
 
 ## Chat with your data (local)
 
