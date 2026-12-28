@@ -34,6 +34,19 @@ class TestDatabase(unittest.TestCase):
         self.assertTrue(database.delete_product(pid))
         self.assertEqual(database.get_products(), [])
 
+    def test_delete_product_removes_suppliers_and_history(self):
+        pid = database.add_product("Gadget", 50, 50, 50)
+        database.add_supplier(pid, "Factory", "manual", 5.0, 10, 7, 4.0)
+        database.add_score_history(pid, 50.0, "Moderate Potential")
+        self.assertTrue(database.delete_product(pid))
+        with database.get_connection() as connection:
+            leftover = connection.execute(
+                "SELECT (SELECT COUNT(*) FROM suppliers WHERE product_id = ?) AS s, "
+                "(SELECT COUNT(*) FROM score_history WHERE product_id = ?) AS h",
+                (pid, pid),
+            ).fetchone()
+        self.assertEqual((leftover["s"], leftover["h"]), (0, 0))
+
     def test_rejects_out_of_range_metric(self):
         with self.assertRaises(ValueError):
             database.add_product("Bad", 101, 10, 10)

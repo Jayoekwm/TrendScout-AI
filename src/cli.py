@@ -5,6 +5,7 @@ Usage:
   python -m src.cli init
   python -m src.cli add NAME SEARCH_GROWTH COMPETITION PROFIT_MARGIN
   python -m src.cli list
+  python -m src.cli update ID NAME SEARCH_GROWTH COMPETITION PROFIT_MARGIN
   python -m src.cli delete ID
   python -m src.cli score [--id ID]
   python -m src.cli collect [--geo US]
@@ -58,11 +59,22 @@ def build_parser():
 
     sub.add_parser("list", help="List stored products")
 
+    update = sub.add_parser("update", help="Replace a product's name and metrics by ID")
+    update.add_argument("id", type=int)
+    update.add_argument("name")
+    update.add_argument("search_growth", type=float)
+    update.add_argument("competition", type=float)
+    update.add_argument("profit_margin", type=float)
+
+    history = sub.add_parser("history", help="Show past scores for a product")
+    history.add_argument("id", type=int)
+
     delete = sub.add_parser("delete", help="Delete a product by ID")
     delete.add_argument("id", type=int)
 
     score = sub.add_parser("score", help="Score products")
     score.add_argument("--id", type=int, default=None)
+    score.add_argument("--json", action="store_true", help="Print full results as JSON")
 
     collect = sub.add_parser("collect", help="Collect Google Trends data")
     collect.add_argument("--geo", default="US")
@@ -124,6 +136,27 @@ def main(argv=None):
                     f"margin={row['profit_margin']}"
                 )
 
+        elif args.command == "update":
+            database.initialize_database()
+            if database.update_product(
+                args.id, args.name, args.search_growth, args.competition, args.profit_margin
+            ):
+                print(f"Updated product {args.id}: {args.name.strip()}")
+            else:
+                print(f"No product with ID {args.id}.")
+                return 1
+
+        elif args.command == "history":
+            database.initialize_database()
+            if not any(p["id"] == args.id for p in database.get_products()):
+                print(f"No product with ID {args.id}.")
+                return 1
+            rows = database.get_score_history(args.id)
+            if not rows:
+                print("No scoring history yet. Run score first.")
+            for row in rows:
+                print(f"{row['recorded_at']}\t{row['score']}\t{row['rating']}")
+
         elif args.command == "delete":
             database.initialize_database()
             if database.delete_product(args.id):
@@ -141,6 +174,11 @@ def main(argv=None):
                     return 1
                 print("No products to score.")
             for r in results:
+                database.add_score_history(r["id"], r["score"], r["rating"])
+            if args.json:
+                import json
+                print(json.dumps(results, indent=2))
+                return 0
                 print(f"{r['id']}\t{r['product']}\t{r['score']}\t{r['rating']}")
 
         elif args.command == "collect":

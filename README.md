@@ -23,6 +23,10 @@ python3 -m src.cli init
 python3 -m src.cli add "Wireless Headphones" 85 40 70
 python3 -m src.cli list
 python3 -m src.cli score
+python3 -m src.cli score --id 1          # each run is saved to history
+python3 -m src.cli score --json          # full results as JSON
+python3 -m src.cli history 1             # past scores for product 1
+python3 -m src.cli update 1 "Wireless Headphones" 90 35 72
 python3 -m src.cli delete 1
 
 # Collect Google Trends data for a country (needs internet access)

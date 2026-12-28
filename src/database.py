@@ -42,6 +42,16 @@ def initialize_database():
         """)
 
         connection.execute("""
+            CREATE TABLE IF NOT EXISTS score_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                product_id INTEGER NOT NULL,
+                score REAL NOT NULL,
+                rating TEXT NOT NULL,
+                recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS market_observations (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 product_name TEXT NOT NULL,
@@ -147,8 +157,35 @@ def update_product(product_id, name, search_growth, competition, profit_margin):
         return cursor.rowcount > 0
 
 
-def delete_product(product_id):
+def add_score_history(product_id, score, rating):
+    """Record one scoring run so score changes can be tracked over time."""
     with get_connection() as connection:
+        cursor = connection.execute(
+            "INSERT INTO score_history (product_id, score, rating) VALUES (?, ?, ?)",
+            (product_id, score, rating),
+        )
+        return cursor.lastrowid
+
+
+def get_score_history(product_id):
+    """Scoring runs for one product, oldest first."""
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT score, rating, recorded_at FROM score_history "
+            "WHERE product_id = ? ORDER BY id ASC",
+            (product_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+def delete_product(product_id):
+    """Delete a product and its suppliers and score history.
+
+    Done explicitly: SQLite ignores ON DELETE CASCADE unless foreign keys are enabled.
+    """
+    with get_connection() as connection:
+        connection.execute("DELETE FROM suppliers WHERE product_id = ?", (product_id,))
+        connection.execute("DELETE FROM score_history WHERE product_id = ?", (product_id,))
         cursor = connection.execute(
             "DELETE FROM products WHERE id = ?",
             (product_id,)
@@ -250,6 +287,11 @@ def validate_supplier(supplier_name, source, unit_price, min_order, shipping_day
 def add_supplier(product_id, supplier_name, source, unit_price, min_order, shipping_days, rating, url=None):
     validate_supplier(supplier_name, source, unit_price, min_order, shipping_days, rating)
     with get_connection() as connection:
+        exists = connection.execute(
+            "SELECT 1 FROM products WHERE id = ?", (product_id,)
+        ).fetchone()
+        if exists is None:
+            raise ValueError(f"No product with ID {product_id}.")
         cursor = connection.execute("""
             INSERT INTO suppliers
             (product_id, supplier_name, source, unit_price, min_order, shipping_days, rating, url)

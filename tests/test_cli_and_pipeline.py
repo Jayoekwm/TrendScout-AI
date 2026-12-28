@@ -65,6 +65,49 @@ class TestCLI(TempDBMixin, unittest.TestCase):
     def test_delete_missing_returns_error_code(self):
         self.assertEqual(cli.main(["delete", "999"]), 1)
 
+    def test_update_changes_stored_product(self):
+        cli.main(["add", "Old Name", "10", "90", "10"])
+        pid = cli.score_stored_products()[0]["id"]
+        self.assertEqual(cli.main(["update", str(pid), "New Name", "85", "40", "70"]), 0)
+        result = cli.score_stored_products(pid)[0]
+        self.assertEqual(result["product"], "New Name")
+        self.assertEqual(result["score"], 73.0)
+
+    def test_score_records_history(self):
+        cli.main(["add", "Tracked", "85", "40", "70"])
+        pid = cli.score_stored_products()[0]["id"]
+        cli.main(["score", "--id", str(pid)])
+        cli.main(["score", "--id", str(pid)])
+        history = database.get_score_history(pid)
+        self.assertEqual(len(history), 2)
+        self.assertEqual(history[0]["score"], 73.0)
+        self.assertEqual(history[0]["rating"], "Moderate Potential")
+
+    def test_score_json_output(self):
+        import io, json, contextlib
+        cli.main(["add", "JsonItem", "85", "40", "70"])
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            self.assertEqual(cli.main(["score", "--json"]), 0)
+        data = json.loads(buffer.getvalue())
+        self.assertEqual(data[0]["product"], "JsonItem")
+        self.assertIn("breakdown", data[0])
+        self.assertIn("explanation", data[0])
+
+    def test_supplier_add_rejects_unknown_product(self):
+        self.assertEqual(
+            cli.main(["supplier-add", "999", "Factory", "manual", "5", "10", "7", "4"]), 1
+        )
+
+    def test_history_command(self):
+        cli.main(["add", "Hist", "85", "40", "70"])
+        pid = cli.score_stored_products()[0]["id"]
+        self.assertEqual(cli.main(["history", str(pid)]), 0)
+        self.assertEqual(cli.main(["history", "999"]), 1)
+
+    def test_update_missing_id_returns_error_code(self):
+        self.assertEqual(cli.main(["update", "999", "X", "1", "1", "1"]), 1)
+
     def test_score_missing_id_returns_error_code(self):
         self.assertEqual(cli.main(["score", "--id", "999"]), 1)
 

@@ -1,7 +1,7 @@
 
 import unittest
 
-from src.analyzer import Product, analyze_product
+from src.analyzer import Product, analyze_product, explain
 
 
 class TestProductAnalyzer(unittest.TestCase):
@@ -45,6 +45,20 @@ class TestProductAnalyzer(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             analyze_product(product)
+
+    def test_breakdown_sums_to_score(self):
+        result = analyze_product(Product("Mug", 85, 40, 70))
+        self.assertAlmostEqual(sum(result["breakdown"].values()), result["score"], places=1)
+        self.assertEqual(result["breakdown"]["search_growth"], 34.0)
+
+    def test_explanation_names_strengths_and_weaknesses(self):
+        reasons = explain(Product("Mug", 85, 80, 20))
+        self.assertTrue(any("Strong search growth" in r for r in reasons))
+        self.assertTrue(any("Crowded market" in r for r in reasons))
+        self.assertTrue(any("Thin profit margin" in r for r in reasons))
+
+    def test_explanation_empty_for_middling_metrics(self):
+        self.assertEqual(explain(Product("Mug", 50, 50, 50)), [])
 
 
 if __name__ == "__main__":

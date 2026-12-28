@@ -41,11 +41,13 @@ def analyze_product(product: Product) -> dict:
 
     validate_product(product)
 
-    score = (
-        product.search_growth * WEIGHTS["search_growth"]
-        + (100 - product.competition) * WEIGHTS["competition"]
-        + product.profit_margin * WEIGHTS["profit_margin"]
-    )
+    # Each factor's contribution to the 0-100 score, so the result can be explained.
+    contributions = {
+        "search_growth": product.search_growth * WEIGHTS["search_growth"],
+        "competition": (100 - product.competition) * WEIGHTS["competition"],
+        "profit_margin": product.profit_margin * WEIGHTS["profit_margin"],
+    }
+    score = sum(contributions.values())
 
     if score >= 75:
         rating = "High Potential"
@@ -58,7 +60,31 @@ def analyze_product(product: Product) -> dict:
         "product": product.name.strip(),
         "score": round(score, 2),
         "rating": rating,
+        "breakdown": {k: round(v, 2) for k, v in contributions.items()},
+        "explanation": explain(product),
     }
+
+
+def explain(product: Product) -> list[str]:
+    """Plain-language reasons for the score, using the same thresholds for each factor."""
+    reasons = []
+
+    if product.search_growth >= 70:
+        reasons.append(f"Strong search growth ({product.search_growth:g}/100).")
+    elif product.search_growth < 40:
+        reasons.append(f"Weak search growth ({product.search_growth:g}/100).")
+
+    if product.competition >= 70:
+        reasons.append(f"Crowded market: competition is high ({product.competition:g}/100).")
+    elif product.competition <= 30:
+        reasons.append(f"Low competition ({product.competition:g}/100).")
+
+    if product.profit_margin >= 60:
+        reasons.append(f"Healthy profit margin ({product.profit_margin:g}/100).")
+    elif product.profit_margin < 30:
+        reasons.append(f"Thin profit margin ({product.profit_margin:g}/100).")
+
+    return reasons
 
 
 if __name__ == "__main__":
