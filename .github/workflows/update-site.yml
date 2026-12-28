@@ -35,6 +35,9 @@ jobs:
       - name: Export dashboard data
         run: python -m src.export_json docs/data/dashboard.json
 
+      - name: Rebuild public dashboard page
+        run: python -m src.site docs
+
       - name: Save database and dashboard data to repo
         run: |
           git config user.name "github-actions[bot]"
