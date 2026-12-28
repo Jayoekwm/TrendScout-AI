@@ -41,12 +41,16 @@ def build_prompt(detail):
 def call_gemini(prompt, api_key, model=None, session=requests):
     """Return the model's text, or None if the call fails."""
     model = model or os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
-    response = session.post(
-        API_URL.format(model=model),
-        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-        json={"contents": [{"parts": [{"text": prompt}]}]},
-        timeout=TIMEOUT_SECONDS,
-    )
+    try:
+        response = session.post(
+            API_URL.format(model=model),
+            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+            json={"contents": [{"parts": [{"text": prompt}]}]},
+            timeout=TIMEOUT_SECONDS,
+        )
+    except requests.RequestException:
+        # One failed call should not stop the site from building.
+        return None
     if response.status_code != 200:
         return None
     try:

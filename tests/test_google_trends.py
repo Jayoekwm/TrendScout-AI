@@ -30,6 +30,20 @@ class TestGoogleTrendsProvider(unittest.TestCase):
         self.assertEqual(results[0].metric, "trending_rank")
         self.assertEqual(results[0].value, 1.0)
 
+    @patch("src.collectors.google_trends.requests.get")
+    def test_ranks_are_contiguous_when_items_are_skipped(self, mock_get):
+        mock_response = Mock()
+        mock_response.content = b"""
+        <rss><channel>
+          <item><title>First</title><pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate></item>
+          <item><title>   </title><pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate></item>
+          <item><title>Second</title><pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate></item>
+        </channel></rss>
+        """
+        mock_get.return_value = mock_response
+        results = GoogleTrendsRSSProvider().fetch("US")
+        self.assertEqual([r.value for r in results], [1.0, 2.0])
+
     def test_rejects_invalid_geography(self):
         provider = GoogleTrendsRSSProvider()
 

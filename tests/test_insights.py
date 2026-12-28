@@ -65,6 +65,15 @@ class TestInsights(unittest.TestCase):
         result = insights.generate_insights([detail()], api_key="KEY", session=session)
         self.assertIsNone(result[0]["insight"])
 
+    def test_network_error_gives_none_instead_of_crashing(self):
+        import requests
+
+        class BrokenSession:
+            def post(self, *args, **kwargs):
+                raise requests.ConnectionError("offline")
+
+        self.assertIsNone(insights.call_gemini("prompt", "KEY", session=BrokenSession()))
+
     def test_cap_limits_calls(self):
         session = FakeSession(FakeResponse(200, GOOD))
         many = [detail(f"P{i}") for i in range(insights.MAX_PRODUCTS_PER_RUN + 5)]

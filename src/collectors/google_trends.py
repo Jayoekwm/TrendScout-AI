@@ -38,7 +38,8 @@ class GoogleTrendsRSSProvider(DataProvider):
         root = ET.fromstring(response.content)
         observations = []
 
-        for rank, item in enumerate(root.findall(".//item"), start=1):
+        rank = 0
+        for item in root.findall(".//item"):
             title = item.findtext("title")
 
             if not title or not title.strip():
@@ -54,6 +55,7 @@ class GoogleTrendsRSSProvider(DataProvider):
             if observed_at.tzinfo is None:
                 observed_at = observed_at.replace(tzinfo=timezone.utc)
 
+            rank += 1
             observations.append(
                 MarketObservation(
                     product_name=title.strip(),
