@@ -6,10 +6,13 @@ file so an external dashboard can read the latest data from the repo.
 
 Usage:
   python -m src.export_json OUTPUT_FILE
+
+The GitHub Pages dashboard reads docs/data/dashboard.json.
 """
 
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from src import database
@@ -49,7 +52,12 @@ def build_export():
         {"topic": o["product_name"], "rank": int(o["value"]), "date": o["observed_at"][:10]}
         for o in observations
     ]
-    return {"products": products, "suppliers": suppliers, "trends": trends}
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "products": products,
+        "suppliers": suppliers,
+        "trends": trends,
+    }
 
 
 def main(argv):

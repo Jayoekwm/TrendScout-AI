@@ -33,12 +33,12 @@ jobs:
           python -m src.cli collect --geo US || echo "Collection failed; keeping existing data."
 
       - name: Export dashboard data
-        run: python -m src.export_json data/dashboard.json
+        run: python -m src.export_json docs/data/dashboard.json
 
       - name: Save database and dashboard data to repo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f trendscout.db data/dashboard.json
+          git add -f trendscout.db docs/data/dashboard.json docs/index.html
           git diff --cached --quiet || git commit -m "Update trend data"
           git push

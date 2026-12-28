@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrendScout AI — Dashboard</title>
+<style>
+:root{--bg:#0f1420;--panel:#171e2e;--panel2:#1f2840;--line:#2a3550;--text:#e7ecf6;--muted:#8d9ab5;--accent:#5b8cff;--high:#2fbf71;--mod:#f2b544;--low:#ef6461;}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:0 0 12px;color:var(--text)}
+.sub{color:var(--muted);font-size:12px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.badge.demo{color:var(--mod);border-color:#5a4a22}
+main{padding:20px 24px;display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+@media(max-width:1000px){.span-3,.span-4,.span-6,.span-8{grid-column:span 12}}
+.kpi .v{font-size:26px;font-weight:700;margin-top:4px}
+.kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+button,select,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger:hover{border-color:var(--low);color:var(--low)}
+input[type=range]{width:100%;padding:0;background:none;border:0;accent-color:var(--accent)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px;cursor:pointer;user-select:none}
+th:hover{color:var(--text)}
+tr:hover td{background:rgba(91,140,255,.05)}
+.pill{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.High{background:rgba(47,191,113,.15);color:var(--high)}
+.Moderate{background:rgba(242,181,68,.15);color:var(--mod)}
+.Low{background:rgba(239,100,97,.15);color:var(--low)}
+.bar{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;min-width:80px}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.toolbar input[type=search]{flex:1;min-width:160px}
+.row{display:flex;gap:10px;align-items:center;margin:8px 0}
+.row label{width:130px;color:var(--muted);font-size:12px}
+.row output{width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.alert{padding:10px 12px;border-radius:8px;background:var(--panel2);border-left:3px solid var(--accent);margin-bottom:8px;font-size:13px}
+.alert.warn{border-color:var(--mod)}.alert.good{border-color:var(--high)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2>*{min-width:0}
+.sup-sliders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 16px}
+.sup-sliders .row{margin:4px 0}
+.row label{flex:0 0 92px;white-space:nowrap}
+.row input[type=range]{min-width:0;flex:1;height:28px;touch-action:pan-x}
+main,.card{max-width:100%}
+.toolbar>*{min-width:0}
+@media(max-width:760px){
+  main{padding:14px;gap:12px}
+  header{padding:14px}
+  .grid2,.sup-sliders{grid-template-columns:1fr}
+  .row label{flex-basis:84px}
+  .toolbar select,.toolbar input[type=search]{width:100%}
+  h2{font-size:14px}
+  .kpi .v{font-size:22px}
+  canvas{height:260px}
+}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.field input{color:var(--text)}
+.err{color:var(--low);font-size:12px;min-height:16px}
+canvas{width:100%;height:320px;display:block}
+.scroll{overflow-x:auto}
+.empty{color:var(--muted);padding:24px;text-align:center}
+footer{padding:14px 24px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>TrendScout AI — Product Opportunity Dashboard</h1>
+    <div class="sub">Scores use the project's own formula: search growth 40% · low competition 30% · profit margin 30%</div>
+  </div>
+  <div class="toolbar" style="margin:0">
+    <span id="sourceBadge" class="badge demo">Sample data</span>
+    <button id="importBtn">Import JSON</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <button id="exportCsv">Export CSV</button>
+    <button id="exportJson">Export JSON</button>
+    <button id="resetBtn" class="danger">Reset to sample</button>
+  </div>
+</header>
+
+<div id="statusBar" hidden style="padding:10px 24px;border-bottom:1px solid var(--line);font-size:13px"></div>
+
+<main>
+  <!-- KPIs -->
+  <div class="card kpi span-3"><div class="l">Products tracked</div><div class="v" id="kTotal">0</div></div>
+  <div class="card kpi span-3"><div class="l">High potential</div><div class="v" id="kHigh" style="color:var(--high)">0</div></div>
+  <div class="card kpi span-3"><div class="l">Average score</div><div class="v" id="kAvg">0</div></div>
+  <div class="card kpi span-3"><div class="l">Top opportunity</div><div class="v" id="kTop" style="font-size:18px">—</div></div>
+
+  <!-- Weights -->
+  <div class="card span-4">
+    <h2>Scoring weights</h2>
+    <div class="row"><label>Search growth</label><input type="range" min="0" max="100" value="40" id="wGrowth"><output id="oGrowth">40</output></div>
+    <div class="row"><label>Low competition</label><input type="range" min="0" max="100" value="30" id="wComp"><output id="oComp">30</output></div>
+    <div class="row"><label>Profit margin</label><input type="range" min="0" max="100" value="30" id="wMargin"><output id="oMargin">30</output></div>
+    <div class="sub" id="wNote">Weights are normalised to 100% automatically. Defaults match the project.</div>
+    <div style="margin-top:8px"><button id="wReset">Restore defaults</button></div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="card span-8">
+    <h2>Signals & alerts</h2>
+    <div id="alerts"></div>
+  </div>
+
+  <!-- Scatter -->
+  <div class="card span-8">
+    <h2>Growth vs competition <span class="sub">(bubble size = profit margin, colour = rating)</span></h2>
+    <canvas id="scatter"></canvas>
+  </div>
+
+  <!-- Rating distribution + score histogram -->
+  <div class="card span-4">
+    <h2>Rating mix</h2>
+    <canvas id="ratingChart" style="height:150px"></canvas>
+    <h2 style="margin-top:14px">Score distribution</h2>
+    <canvas id="histChart" style="height:150px"></canvas>
+  </div>
+
+  <!-- Product table -->
+  <div class="card span-12">
+    <div class="toolbar">
+      <h2 style="margin:0;flex:1">Product ranking</h2>
+      <input type="search" id="search" placeholder="Search products…">
+      <select id="ratingFilter">
+        <option value="">All ratings</option>
+        <option>High</option><option>Moderate</option><option>Low</option>
+      </select>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th data-k="rank">#</th>
+          <th data-k="name">Product</th>
+          <th data-k="search_growth">Growth</th>
+          <th data-k="competition">Competition</th>
+          <th data-k="profit_margin">Margin</th>
+          <th data-k="score">Score</th>
+          <th data-k="rating">Rating</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="emptyMsg" class="empty" hidden>No products match.</div>
+    </div>
+  </div>
+
+  <!-- Add product -->
+  <div class="card span-6">
+    <h2>Add or update a product <span class="sub">(local preview only. Not saved to the repo.)</span></h2>
+    <div class="grid2">
+      <label class="field">Name<input id="fName" placeholder="e.g. Wireless Headphones"></label>
+      <label class="field">Search growth (0–100)<input id="fGrowth" type="number" min="0" max="100"></label>
+      <label class="field">Competition (0–100)<input id="fComp" type="number" min="0" max="100"></label>
+      <label class="field">Profit margin (0–100)<input id="fMargin" type="number" min="0" max="100"></label>
+    </div>
+    <div class="err" id="fErr"></div>
+    <div style="margin-top:8px;display:flex;gap:8px"><button class="primary" id="fAdd">Save product</button><button id="fClear">Clear</button></div>
+  </div>
+
+  <!-- Profit calculator -->
+  <div class="card span-6">
+    <h2>Profit calculator <span class="sub">(your inputs; not financial advice)</span></h2>
+    <div class="grid2">
+      <label class="field">Selling price<input id="pPrice" type="number" value="49.99" step="0.01"></label>
+      <label class="field">Unit cost<input id="pCost" type="number" value="18" step="0.01"></label>
+      <label class="field">Shipping per unit<input id="pShip" type="number" value="6" step="0.01"></label>
+      <label class="field">Platform & payment fees (%)<input id="pFee" type="number" value="8" step="0.1"></label>
+      <label class="field">Ad cost per sale<input id="pAd" type="number" value="4" step="0.01"></label>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="kpi"><div class="l">Profit per unit</div><div class="v" id="pProfit">—</div></div>
+      <div class="kpi"><div class="l">Margin</div><div class="v" id="pMargin">—</div></div>
+    </div>
+    <div class="sub" style="margin-top:8px">Profit = price − cost − shipping − fees − ad cost. Margin = profit ÷ price.</div>
+  </div>
+
+  <!-- Supplier comparison -->
+  <div class="card span-12">
+    <div class="toolbar">
+      <h2 style="margin:0;flex:1">Supplier ranking <span class="sub">(equal weights; lower price, shipping and MOQ score higher)</span></h2>
+      <select id="supProduct"></select>
+    </div>
+    <div class="sup-sliders">
+      <div class="row"><label>Price</label><input type="range" min="0" max="100" value="25" id="sPrice"><output id="oSPrice">25</output></div>
+      <div class="row"><label>Rating</label><input type="range" min="0" max="100" value="25" id="sRating"><output id="oSRating">25</output></div>
+      <div class="row"><label>Shipping</label><input type="range" min="0" max="100" value="25" id="sShip"><output id="oSShip">25</output></div>
+      <div class="row"><label>Min order</label><input type="range" min="0" max="100" value="25" id="sMoq"><output id="oSMoq">25</output></div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>Supplier</th><th>Unit price</th><th>Rating</th><th>Ship (days)</th><th>MOQ</th><th>Score</th></tr></thead>
+      <tbody id="supBody"></tbody>
+    </table></div>
+  </div>
+
+  <!-- Trend observations -->
+  <div class="card span-8">
+    <h2>Google Trends rank history <span class="sub">(lower rank = more trending)</span></h2>
+    <canvas id="trendChart"></canvas>
+    <div class="sub" style="margin-top:6px">Google Trends RSS gives rankings, not absolute search volume.</div>
+  </div>
+  <div class="card span-4">
+    <h2>Latest trending topics</h2>
+    <div id="trendList"></div>
+  </div>
+</main>
+
+<footer>
+  Sample data is illustrative and is not pulled from Google Trends or any supplier. Import your own JSON (see format below) to replace it.
+  Expected JSON: <code>{"products":[{"name":"","search_growth":0,"competition":0,"profit_margin":0}],"suppliers":{"Product name":[{"name":"","unit_price":0,"rating":0,"shipping_days":0,"min_order":0}]},"trends":[{"topic":"","rank":0,"date":"YYYY-MM-DD"}]}</code>
+</footer>
+
+<script>
+/* ---------- Sample data (clearly labelled) ---------- */
+const SAMPLE = {
+  products:[
+    {name:"Wireless Headphones",search_growth:85,competition:40,profit_margin:70},
+    {name:"Portable Blender",search_growth:72,competition:55,profit_margin:58},
+    {name:"LED Desk Lamp",search_growth:48,competition:35,profit_margin:62},
+    {name:"Yoga Mat (Eco)",search_growth:64,competition:70,profit_margin:52},
+    {name:"Smart Plant Sensor",search_growth:78,competition:25,profit_margin:75},
+    {name:"Resistance Bands",search_growth:40,competition:80,profit_margin:45},
+    {name:"Cold Brew Maker",search_growth:58,competition:45,profit_margin:66},
+    {name:"Phone Tripod",search_growth:30,competition:60,profit_margin:40},
+    {name:"Mini Projector",search_growth:88,competition:65,profit_margin:60},
+    {name:"Ergonomic Mouse",search_growth:52,competition:50,profit_margin:55}
+  ],
+  suppliers:{
+    "Wireless Headphones":[
+      {name:"Supplier A",unit_price:18.5,rating:4.6,shipping_days:12,min_order:50},
+      {name:"Supplier B",unit_price:16.9,rating:4.1,shipping_days:20,min_order:200},
+      {name:"Supplier C",unit_price:21.0,rating:4.8,shipping_days:6,min_order:20}
+    ],
+    "Smart Plant Sensor":[
+      {name:"Supplier D",unit_price:7.2,rating:4.3,shipping_days:15,min_order:100},
+      {name:"Supplier E",unit_price:8.9,rating:4.7,shipping_days:7,min_order:30}
+    ],
+    "Mini Projector":[
+      {name:"Supplier F",unit_price:34,rating:4.0,shipping_days:18,min_order:25},
+      {name:"Supplier G",unit_price:38.5,rating:4.6,shipping_days:9,min_order:10},
+      {name:"Supplier H",unit_price:31,rating:3.7,shipping_days:25,min_order:100}
+    ]
+  },
+  trends:[
+    {topic:"mini projector",rank:[9,6,4,3,2,1],dates:["2026-12-22","2026-12-23","2026-12-24","2026-12-25","2026-12-26","2026-12-27"]},
+    {topic:"smart plant sensor",rank:[14,12,11,9,8,7],dates:["2026-12-22","2026-12-23","2026-12-24","2026-12-25","2026-12-26","2026-12-27"]},
+    {topic:"cold brew",rank:[5,6,7,7,9,10],dates:["2026-12-22","2026-12-23","2026-12-24","2026-12-25","2026-12-26","2026-12-27"]},
+    {topic:"wireless headphones",rank:[3,3,2,4,5,6],dates:["2026-12-22","2026-12-23","2026-12-24","2026-12-25","2026-12-26","2026-12-27"]}
+  ]
+};
+
+const KEY="trendscout-dashboard-v1";
+let state={source:"sample",products:[],suppliers:{},trends:[]};
+let sort={k:"score",dir:-1};
+const W={growth:40,comp:30,margin:30};
+
+/* ---------- Scoring (mirrors src/analyzer.py) ---------- */
+function score(p,w=W){
+  const t=w.growth+w.comp+w.margin||1;
+  const g=w.growth/t,c=w.comp/t,m=w.margin/t;
+  const s=p.search_growth*g+(100-p.competition)*c+p.profit_margin*m;
+  const rating=s>=75?"High":s>=50?"Moderate":"Low";
+  return {score:Math.round(s*100)/100,rating};
+}
+// The project's default weights (40/30/30) are used for the stored score; sliders re-weight the view.
+function rows(){
+  const q=document.getElementById("search").value.trim().toLowerCase();
+  const rf=document.getElementById("ratingFilter").value;
+  let r=state.products.map(p=>({...p,...score(p,curW())}));
+  r.sort((a,b)=>{const x=a[sort.k],y=b[sort.k];return (x>y?1:x<y?-1:0)*sort.dir});
+  r.forEach((p,i)=>p.rank=i+1);
+  return r.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(!rf||p.rating===rf));
+}
+function curW(){return {growth:+wGrowth.value,comp:+wComp.value,margin:+wMargin.value};}
+
+/* ---------- DOM refs ---------- */
+const $=id=>document.getElementById(id);
+const wGrowth=$("wGrowth"),wComp=$("wComp"),wMargin=$("wMargin");
+
+/* ---------- Rendering ---------- */
+function renderKPIs(){
+  const all=state.products.map(p=>score(p,curW()));
+  $("kTotal").textContent=state.products.length;
+  $("kHigh").textContent=all.filter(x=>x.rating==="High").length;
+  const avg=all.length?all.reduce((a,b)=>a+b.score,0)/all.length:0;
+  $("kAvg").textContent=avg.toFixed(1);
+  const top=[...state.products].map(p=>({...p,...score(p,curW())})).sort((a,b)=>b.score-a.score)[0];
+  $("kTop").textContent=top?top.name:"—";
+  $("sourceBadge").textContent=state.source==="sample"?"Sample data":state.source==="live"?"Live from GitHub":"Imported data";
+  $("sourceBadge").className="badge"+(state.source==="sample"?" demo":"");
+}
+function renderTable(){
+  const r=rows();
+  $("tbody").innerHTML=r.map(p=>`
+    <tr>
+      <td>${p.rank}</td>
+      <td><b>${esc(p.name)}</b></td>
+      <td><div class="bar"><i style="width:${p.search_growth}%"></i></div> ${p.search_growth}</td>
+      <td>${p.competition}</td>
+      <td>${p.profit_margin}</td>
+      <td><b>${p.score.toFixed(1)}</b></td>
+      <td><span class="pill ${p.rating}">${p.rating} Potential</span></td>
+      <td><button class="danger" data-del="${esc(p.name)}">Delete</button></td>
+    </tr>`).join("");
+  $("emptyMsg").hidden=r.length>0;
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    state.products=state.products.filter(p=>p.name!==b.dataset.del);save();renderAll();
+  });
+}
+function renderAlerts(){
+  const ps=state.products.map(p=>({...p,...score(p,curW())}));
+  const out=[];
+  const hot=ps.filter(p=>p.search_growth>=75&&p.competition>=60);
+  if(hot.length)out.push(`<div class="alert warn"><b>Crowded hot products:</b> ${hot.map(p=>esc(p.name)).join(", ")} have strong growth but high competition.</div>`);
+  const gems=ps.filter(p=>p.competition<=30&&p.profit_margin>=60);
+  if(gems.length)out.push(`<div class="alert good"><b>Low-competition, high-margin:</b> ${gems.map(p=>esc(p.name)).join(", ")}.</div>`);
+  const thin=ps.filter(p=>p.profit_margin<45);
+  if(thin.length)out.push(`<div class="alert warn"><b>Thin margins:</b> ${thin.map(p=>esc(p.name)).join(", ")} are below 45 on margin.</div>`);
+  const rising=state.trends.filter(t=>t.rank.length>1&&t.rank[t.rank.length-1]<t.rank[0]);
+  if(rising.length)out.push(`<div class="alert good"><b>Rising trends:</b> ${rising.map(t=>esc(t.topic)).join(", ")} climbed in rank over the period.</div>`);
+  $("alerts").innerHTML=out.join("")||`<div class="empty">No alerts with current data.</div>`;
+}
+function renderRatingChart(){
+  const counts={High:0,Moderate:0,Low:0};
+  state.products.forEach(p=>counts[score(p,curW()).rating]++);
+  barChart($("ratingChart"),[["High",counts.High,"#2fbf71"],["Moderate",counts.Moderate,"#f2b544"],["Low",counts.Low,"#ef6461"]]);
+}
+function renderHist(){
+  const bins=Array(10).fill(0);
+  state.products.forEach(p=>{const s=score(p,curW()).score;bins[Math.min(9,Math.floor(Math.max(0,s)/10))]++;});
+  barChart($("histChart"),bins.map((n,i)=>[`${i*10}`,n,"#5b8cff"]));
+}
+function renderScatter(){
+  const c=$("scatter");const ctx=setup(c);const w=c.clientWidth,h=c.clientHeight;
+  const pad={l:44,r:16,t:12,b:36};
+  const x=v=>pad.l+(v/100)*(w-pad.l-pad.r), y=v=>h-pad.b-(v/100)*(h-pad.t-pad.b);
+  grid(ctx,w,h,pad,"Competition →","Search growth ↑");
+  const col={High:"#2fbf71",Moderate:"#f2b544",Low:"#ef6461"};
+  state.products.forEach(p=>{
+    const s=score(p,curW());
+    const r=4+p.profit_margin/12;
+    ctx.beginPath();ctx.arc(x(p.competition),y(p.search_growth),r,0,Math.PI*2);
+    ctx.fillStyle=col[s.rating]+"aa";ctx.fill();ctx.strokeStyle=col[s.rating];ctx.stroke();
+    ctx.fillStyle="#c9d3e8";ctx.font="11px system-ui";ctx.fillText(p.name,x(p.competition)+r+3,y(p.search_growth)+3);
+  });
+}
+function renderTrend(){
+  const c=$("trendChart");const ctx=setup(c);const w=c.clientWidth,h=c.clientHeight;
+  const pad={l:40,r:16,t:12,b:30};
+  const cols=["#5b8cff","#2fbf71","#f2b544","#ef6461","#b48cff","#38c6d9"];
+  const maxLen=Math.max(2,...state.trends.map(t=>t.rank.length));
+  const maxRank=Math.max(10,...state.trends.flatMap(t=>t.rank));
+  const X=i=>pad.l+(i/(maxLen-1))*(w-pad.l-pad.r), Y=r=>pad.t+((r-1)/(maxRank-1))*(h-pad.t-pad.b);
+  ctx.strokeStyle="#2a3550";ctx.fillStyle="#8d9ab5";ctx.font="11px system-ui";
+  for(let r=1;r<=maxRank;r+=Math.ceil(maxRank/5)){ctx.beginPath();ctx.moveTo(pad.l,Y(r));ctx.lineTo(w-pad.r,Y(r));ctx.stroke();ctx.fillText("#"+r,6,Y(r)+4);}
+  state.trends.forEach((t,ti)=>{
+    ctx.strokeStyle=cols[ti%cols.length];ctx.lineWidth=2;ctx.beginPath();
+    t.rank.forEach((r,i)=>i?ctx.lineTo(X(i),Y(r)):ctx.moveTo(X(i),Y(r)));ctx.stroke();ctx.lineWidth=1;
+    ctx.fillStyle=cols[ti%cols.length];ctx.fillText(t.topic,X(t.rank.length-1)+6,Y(t.rank.at(-1))+4);
+  });
+}
+function renderTrendList(){
+  $("trendList").innerHTML=state.trends.length?state.trends.map(t=>{
+    const last=t.rank.at(-1),first=t.rank[0],d=first-last;
+    const arrow=d>0?`<span style="color:var(--high)">▲ ${d}</span>`:d<0?`<span style="color:var(--low)">▼ ${-d}</span>`:`<span class="sub">—</span>`;
+    return `<div class="row" style="justify-content:space-between"><span>${esc(t.topic)}</span><span>#${last} ${arrow}</span></div>`;
+  }).join(""):`<div class="empty">No trend data imported.</div>`;
+}
+function renderSuppliers(){
+  const pname=$("supProduct").value;
+  const list=state.suppliers[pname]||[];
+  const w={price:+$("sPrice").value,rating:+$("sRating").value,shipping:+$("sShip").value,min_order:+$("sMoq").value};
+  $("oSPrice").textContent=w.price;$("oSRating").textContent=w.rating;$("oSShip").textContent=w.shipping;$("oSMoq").textContent=w.min_order;
+  const t=Object.values(w).reduce((a,b)=>a+b,0)||1;
+  if(!list.length){$("supBody").innerHTML=`<tr><td colspan="7" class="empty">No suppliers for this product.</td></tr>`;return;}
+  const bp=Math.min(...list.map(s=>s.unit_price)),bs=Math.min(...list.map(s=>s.shipping_days)),bm=Math.min(...list.map(s=>s.min_order));
+  const ranked=list.map(s=>{
+    const parts={price:100*bp/s.unit_price,rating:100*s.rating/5,shipping:100*bs/s.shipping_days,min_order:100*bm/s.min_order};
+    const total=Object.keys(w).reduce((a,k)=>a+parts[k]*w[k]/t,0);
+    return {...s,score:Math.round(total*10)/10};
+  }).sort((a,b)=>b.score-a.score);
+  $("supBody").innerHTML=ranked.map((s,i)=>`<tr><td>${i+1}</td><td><b>${esc(s.name)}</b></td><td>$${s.unit_price.toFixed(2)}</td><td>${s.rating.toFixed(1)}</td><td>${s.shipping_days}</td><td>${s.min_order}</td><td><b>${s.score}</b></td></tr>`).join("");
+}
+function renderProfit(){
+  const price=+$("pPrice").value,cost=+$("pCost").value,ship=+$("pShip").value,fee=+$("pFee").value/100,ad=+$("pAd").value;
+  const profit=price-cost-ship-price*fee-ad;
+  $("pProfit").textContent=(profit<0?"-":"")+"$"+Math.abs(profit).toFixed(2);
+  $("pProfit").style.color=profit>=0?"var(--high)":"var(--low)";
+  $("pMargin").textContent=price>0?(profit/price*100).toFixed(1)+"%":"—";
+}
+function renderAll(){
+  $("oGrowth").textContent=wGrowth.value;$("oComp").textContent=wComp.value;$("oMargin").textContent=wMargin.value;
+  renderKPIs();renderTable();renderAlerts();renderRatingChart();renderHist();renderScatter();renderTrend();renderTrendList();renderSuppliers();
+  const t=+wGrowth.value+ +wComp.value+ +wMargin.value;
+  $("wNote").textContent=`Raw total ${t} — normalised to 100% in the score.`;
+}
+
+/* ---------- Charts (no libraries) ---------- */
+function setup(c){const d=devicePixelRatio||1;c.width=c.clientWidth*d;c.height=c.clientHeight*d;const ctx=c.getContext("2d");ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,c.clientWidth,c.clientHeight);return ctx;}
+function grid(ctx,w,h,pad,xl,yl){
+  ctx.strokeStyle="#2a3550";ctx.fillStyle="#8d9ab5";ctx.font="11px system-ui";
+  for(let v=0;v<=100;v+=25){
+    const x=pad.l+(v/100)*(w-pad.l-pad.r),y=h-pad.b-(v/100)*(h-pad.t-pad.b);
+    ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();
+    ctx.fillText(v,x-6,h-pad.b+14);ctx.fillText(v,6,y+4);
+  }
+  ctx.fillText(xl,w/2-30,h-8);ctx.save();ctx.translate(12,h/2+40);ctx.rotate(-Math.PI/2);ctx.fillText(yl,0,0);ctx.restore();
+}
+function barChart(c,items){
+  const ctx=setup(c);const w=c.clientWidth,h=c.clientHeight;
+  const max=Math.max(1,...items.map(i=>i[1]));const bw=(w-20)/items.length;
+  items.forEach(([label,v,color],i)=>{
+    const bh=(v/max)*(h-40);const x=10+i*bw+6,y=h-22-bh;
+    ctx.fillStyle=color;ctx.fillRect(x,y,bw-12,bh);
+    ctx.fillStyle="#c9d3e8";ctx.font="11px system-ui";ctx.fillText(v,x,y-4);ctx.fillText(label,x,h-6);
+  });
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* ---------- Persistence ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.products)return s;}catch(e){}
+  return null;
+}
+function loadSample(){
+  state={source:"sample",products:JSON.parse(JSON.stringify(SAMPLE.products)),suppliers:JSON.parse(JSON.stringify(SAMPLE.suppliers)),trends:JSON.parse(JSON.stringify(SAMPLE.trends))};
+  save();
+  refreshSupplierOptions();renderAll();
+}
+function refreshSupplierOptions(){
+  const cur=$("supProduct").value;
+  $("supProduct").innerHTML=Object.keys(state.suppliers).map(n=>`<option>${esc(n)}</option>`).join("")||`<option value="">(none)</option>`;
+  if(cur&&state.suppliers[cur])$("supProduct").value=cur;
+}
+
+/* ---------- Validation (mirrors validate_product) ---------- */
+function validProduct(p){
+  if(!p.name||!p.name.trim())return "Name is required.";
+  for(const k of ["search_growth","competition","profit_margin"]){
+    const v=p[k];
+    if(typeof v!=="number"||!isFinite(v)||v<0||v>100)return `${k.replace("_"," ")} must be between 0 and 100.`;
+  }
+  return null;
+}
+
+/* ---------- Events ---------- */
+["wGrowth","wComp","wMargin","search","ratingFilter","sPrice","sRating","sShip","sMoq","pPrice","pCost","pShip","pFee","pAd","supProduct"].forEach(id=>{
+  $(id).addEventListener("input",renderAll);$(id).addEventListener("change",renderAll);
+});
+document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{
+  const k=th.dataset.k;if(k==="rank")return;
+  sort=sort.k===k?{k,dir:-sort.dir}:{k,dir:k==="name"?1:-1};renderTable();
+});
+$("fAdd").onclick=()=>{
+  const p={name:$("fName").value.trim(),search_growth:parseFloat($("fGrowth").value),competition:parseFloat($("fComp").value),profit_margin:parseFloat($("fMargin").value)};
+  const err=validProduct(p);$("fErr").textContent=err||"";if(err)return;
+  const i=state.products.findIndex(x=>x.name.toLowerCase()===p.name.toLowerCase());
+  if(i>=0)state.products[i]=p;else state.products.push(p);
+  save();renderAll();$("fClear").click();
+};
+$("fClear").onclick=()=>{["fName","fGrowth","fComp","fMargin"].forEach(id=>$(id).value="");$("fErr").textContent="";};
+$("wReset").onclick=()=>{wGrowth.value=40;wComp.value=30;wMargin.value=30;renderAll();};
+$("resetBtn").onclick=()=>{if(confirm("Replace all data with the sample set?"))loadSample();};
+$("exportJson").onclick=()=>download("trendscout-export.json",JSON.stringify(state,null,2),"application/json");
+$("exportCsv").onclick=()=>{
+  const r=rows();const head="rank,name,search_growth,competition,profit_margin,score,rating";
+  const body=r.map(p=>[p.rank,`"${p.name.replace(/"/g,'""')}"`,p.search_growth,p.competition,p.profit_margin,p.score,p.rating].join(","));
+  download("trendscout-products.csv",[head,...body].join("\n"),"text/csv");
+};
+async function download(name,text,type){
+  try{
+    const dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null;
+    if(dl){await dl.save({filename:name,data:new Blob([text],{type})});return;}
+  }catch(e){}
+  // Fallback when the viewer has no download capability (e.g. opened from a plain link)
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();
+}
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!Array.isArray(d.products))throw new Error("JSON must contain a products array.");
+    const bad=d.products.map(validProduct).find(Boolean);if(bad)throw new Error(bad);
+    state={source:"imported",products:d.products,suppliers:d.suppliers||{},trends:(d.trends||[]).map(t=>({topic:t.topic,rank:[t.rank],dates:[t.date]}))};
+    // Merge trend points that share a topic into one series
+    const merged={};(d.trends||[]).forEach(t=>{(merged[t.topic]=merged[t.topic]||{topic:t.topic,rank:[],dates:[]});merged[t.topic].rank.push(t.rank);merged[t.topic].dates.push(t.date);});
+    state.trends=Object.values(merged);
+    save();refreshSupplierOptions();renderAll();
+  }catch(err){alert("Import failed: "+err.message);}
+  e.target.value="";
+};
+window.addEventListener("resize",renderAll);
+
+/* ---------- Boot ---------- */
+// Served by GitHub Pages from the same site as this page (docs/data/dashboard.json).
+const LIVE_URL="data/dashboard.json";
+function showStatus(html){
+  const el=$("statusBar");
+  el.innerHTML=html;el.hidden=false;
+}
+async function loadLive(){
+  showStatus(`<span class="badge">Loading live data…</span>`);
+  try{
+    const r=await fetch(LIVE_URL+"?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const d=await r.json();
+    if(!Array.isArray(d.products))throw new Error("file format is not recognised");
+    const merged={};(d.trends||[]).forEach(t=>{(merged[t.topic]=merged[t.topic]||{topic:t.topic,rank:[],dates:[]});merged[t.topic].rank.push(t.rank);merged[t.topic].dates.push(t.date);});
+    state={source:"live",products:d.products,suppliers:d.suppliers||{},trends:Object.values(merged),generated_at:d.generated_at||null};
+    save();refreshSupplierOptions();renderAll();
+    const when=d.generated_at?new Date(d.generated_at).toLocaleString():"unknown time";
+    showStatus(`<span class="badge" style="color:var(--high);border-color:#1f5a3c">Live · data updated ${esc(when)}</span>${d.products.length?"":` <span class="sub">No scored products yet. Trends are live; products appear after they're added to trendscout.db.</span>`}`);
+  }catch(e){
+    state=loadSampleState();
+    refreshSupplierOptions();renderAll();
+    showStatus(`<span class="badge" style="color:var(--low);border-color:#5a2a2a">Live data unavailable (${esc(e.message)}). Showing sample data.</span>`);
+  }
+}
+function loadSampleState(){
+  return {source:"sample",products:JSON.parse(JSON.stringify(SAMPLE.products)),suppliers:JSON.parse(JSON.stringify(SAMPLE.suppliers)),trends:JSON.parse(JSON.stringify(SAMPLE.trends))};
+}
+// Start from sample data so the page is never empty; live data replaces it when it loads.
+state=loadSampleState();
+refreshSupplierOptions();
+renderAll();
+loadLive();
+</script>
+</body>
+</html>
