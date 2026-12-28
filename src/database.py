@@ -17,8 +17,9 @@ DATABASE_PATH = Path(__file__).resolve().parent.parent / "trendscout.db"
 @contextmanager
 def get_connection():
     """Yield a connection that commits on success and always closes."""
-    connection = sqlite3.connect(DATABASE_PATH)
+    connection = sqlite3.connect(DATABASE_PATH, timeout=10)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
     try:
         with connection:
             yield connection
