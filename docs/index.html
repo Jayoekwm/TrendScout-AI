@@ -314,7 +314,7 @@ function renderTable(){
     </tr>`).join("");
   $("emptyMsg").hidden=r.length>0;
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
-    state.products=state.products.filter(p=>p.name!==b.dataset.del);save();renderAll();
+    state.products=state.products.filter(p=>p.name!==b.dataset.del);forgetProduct(b.dataset.del);save();renderAll();
   });
 }
 function renderAlerts(){
@@ -429,6 +429,19 @@ function barChart(c,items){
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 /* ---------- Persistence ---------- */
+// Products added on this device are kept separately so loading live data doesn't erase them.
+const MINE_KEY="trendscout-my-products";
+function myProducts(){
+  try{const m=JSON.parse(localStorage.getItem(MINE_KEY)||"[]");return Array.isArray(m)?m.filter(p=>p&&typeof p.name==="string"&&!validProduct(p)):[];}catch(e){return [];}
+}
+function saveMine(list){try{localStorage.setItem(MINE_KEY,JSON.stringify(list));}catch(e){}}
+function sameName(a,b){return a.name.toLowerCase()===b.name.toLowerCase();}
+function rememberProduct(p){saveMine([...myProducts().filter(x=>!sameName(x,p)),p]);}
+function forgetProduct(name){saveMine(myProducts().filter(x=>x.name!==name));}
+function withMine(products){
+  const mine=myProducts();
+  return [...products.filter(p=>!mine.some(m=>sameName(m,p))),...mine];
+}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.products)return s;}catch(e){}
@@ -468,7 +481,7 @@ $("fAdd").onclick=()=>{
   const err=validProduct(p);$("fErr").textContent=err||"";if(err)return;
   const i=state.products.findIndex(x=>x.name.toLowerCase()===p.name.toLowerCase());
   if(i>=0)state.products[i]=p;else state.products.push(p);
-  save();renderAll();$("fClear").click();
+  rememberProduct(p);save();renderAll();$("fClear").click();
 };
 $("fClear").onclick=()=>{["fName","fGrowth","fComp","fMargin"].forEach(id=>$(id).value="");$("fErr").textContent="";};
 $("wReset").onclick=()=>{wGrowth.value=40;wComp.value=30;wMargin.value=30;renderAll();};
@@ -519,10 +532,10 @@ async function loadLive(){
     const d=await r.json();
     if(!Array.isArray(d.products))throw new Error("file format is not recognised");
     const merged={};(d.trends||[]).forEach(t=>{(merged[t.topic]=merged[t.topic]||{topic:t.topic,rank:[],dates:[]});merged[t.topic].rank.push(t.rank);merged[t.topic].dates.push(t.date);});
-    state={source:"live",products:d.products,suppliers:d.suppliers||{},trends:Object.values(merged),generated_at:d.generated_at||null};
+    state={source:"live",products:withMine(d.products),suppliers:d.suppliers||{},trends:Object.values(merged),generated_at:d.generated_at||null};
     save();refreshSupplierOptions();renderAll();
     const when=d.generated_at?new Date(d.generated_at).toLocaleString():"unknown time";
-    showStatus(`<span class="badge" style="color:var(--high);border-color:#1f5a3c">Live · data updated ${esc(when)}</span>${d.products.length?"":` <span class="sub">No scored products yet. Trends are live; products appear after they're added to trendscout.db.</span>`}`);
+    showStatus(`<span class="badge" style="color:var(--high);border-color:#1f5a3c">Live · data updated ${esc(when)}</span>${state.products.length?"":` <span class="sub">No scored products yet. Trends are live; products appear after they're added to trendscout.db.</span>`}`);
   }catch(e){
     state=loadSampleState();
     refreshSupplierOptions();renderAll();
@@ -530,7 +543,7 @@ async function loadLive(){
   }
 }
 function loadSampleState(){
-  return {source:"sample",products:JSON.parse(JSON.stringify(SAMPLE.products)),suppliers:JSON.parse(JSON.stringify(SAMPLE.suppliers)),trends:JSON.parse(JSON.stringify(SAMPLE.trends))};
+  return {source:"sample",products:withMine(JSON.parse(JSON.stringify(SAMPLE.products))),suppliers:JSON.parse(JSON.stringify(SAMPLE.suppliers)),trends:JSON.parse(JSON.stringify(SAMPLE.trends))};
 }
 // Start from sample data so the page is never empty; live data replaces it when it loads.
 state=loadSampleState();
