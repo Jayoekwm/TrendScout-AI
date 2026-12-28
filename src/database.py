@@ -203,6 +203,19 @@ def add_market_observation(observation):
     observation.validate()
 
     with get_connection() as connection:
+        # Collecting an unchanged feed again must not add identical rows.
+        existing = connection.execute("""
+            SELECT id FROM market_observations
+            WHERE product_name = ? AND source = ? AND metric = ?
+              AND value = ? AND geography = ? AND observed_at = ?
+        """, (
+            observation.product_name.strip(), observation.source.strip(),
+            observation.metric.strip(), observation.value,
+            observation.geography.strip(), observation.observed_at,
+        )).fetchone()
+        if existing:
+            return existing["id"]
+
         cursor = connection.execute("""
             INSERT INTO market_observations (
                 product_name,

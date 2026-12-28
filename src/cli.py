@@ -9,6 +9,7 @@ Usage:
   python -m src.cli delete ID
   python -m src.cli score [--id ID]
   python -m src.cli collect [--geo US]
+  python -m src.cli emerging [--geo US] [--limit 10]
   python -m src.cli supplier-add PRODUCT_ID NAME SOURCE UNIT_PRICE MIN_ORDER SHIPPING_DAYS RATING [--url URL]
   python -m src.cli suppliers PRODUCT_ID
   python -m src.cli supplier-delete SUPPLIER_ID
@@ -24,6 +25,7 @@ import requests
 
 from src import database
 from src.analyzer import Product, analyze_product
+from src.momentum import emerging_topics
 from src.suppliers import estimate_profit, rank_suppliers
 
 
@@ -81,6 +83,10 @@ def build_parser():
 
     collect = sub.add_parser("collect", help="Collect Google Trends data")
     collect.add_argument("--geo", default="US")
+
+    emerging = sub.add_parser("emerging", help="Show new and climbing trend topics")
+    emerging.add_argument("--geo", default=None)
+    emerging.add_argument("--limit", type=int, default=10)
 
     sadd = sub.add_parser("supplier-add", help="Add a supplier to a product")
     sadd.add_argument("product_id", type=int)
@@ -199,6 +205,19 @@ def main(argv=None):
             for observation in observations:
                 database.add_market_observation(observation)
             print(f"Saved {len(observations)} observations for {args.geo.upper()}.")
+
+        elif args.command == "emerging":
+            if args.limit < 1:
+                raise ValueError("Limit must be at least 1.")
+            database.initialize_database()
+            report = emerging_topics(args.geo, args.limit)
+            if not report["enough_history"]:
+                print(f"Need at least 2 days of data to compare; have {report['days_of_data']}.")
+            elif not report["topics"]:
+                print("No new or climbing topics on the latest day.")
+            for t in report["topics"]:
+                moved = f"up {t['change']}" if t["change"] else "new"
+                print(f"#{t['rank']}\t{t['topic']}\t{moved}\tdays seen: {t['days_seen']}")
 
         elif args.command == "supplier-add":
             database.initialize_database()

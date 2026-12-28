@@ -17,6 +17,7 @@ from pathlib import Path
 
 from src import database
 from src.cli import score_stored_products
+from src.momentum import daily_series
 from src.suppliers import rank_suppliers
 
 
@@ -47,11 +48,14 @@ def build_export():
             for sup in ranked
         ]
 
-    observations = database.get_market_observations(metric="trending_rank", limit=500)
-    trends = [
-        {"topic": o["product_name"], "rank": int(o["value"]), "date": o["observed_at"][:10]}
-        for o in observations
-    ]
+    # Oldest first, one point per topic per day: the dashboard reads each
+    # topic's points in order to work out whether it moved up or down.
+    _, series = daily_series()
+    trends = sorted(
+        ({"topic": topic, "rank": rank, "date": date}
+         for topic, points in series.items() for date, rank in points),
+        key=lambda t: (t["date"], t["rank"], t["topic"]),
+    )
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "products": products,

@@ -385,7 +385,7 @@ function renderSuppliers(){
   if(!list.length){$("supBody").innerHTML=`<tr><td colspan="7" class="empty">No suppliers for this product.</td></tr>`;return;}
   const bp=Math.min(...list.map(s=>s.unit_price)),bs=Math.min(...list.map(s=>s.shipping_days)),bm=Math.min(...list.map(s=>s.min_order));
   const ranked=list.map(s=>{
-    const parts={price:100*bp/s.unit_price,rating:100*s.rating/5,shipping:100*bs/s.shipping_days,min_order:100*bm/s.min_order};
+    const parts={price:100*bp/s.unit_price,rating:100*s.rating/5,shipping:s.shipping_days>0?100*bs/s.shipping_days:100,min_order:100*bm/s.min_order};
     const total=Object.keys(w).reduce((a,k)=>a+parts[k]*w[k]/t,0);
     return {...s,score:Math.round(total*10)/10};
   }).sort((a,b)=>b.score-a.score);

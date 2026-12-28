@@ -32,6 +32,9 @@ python3 -m src.cli delete 1
 # Collect Google Trends data for a country (needs internet access)
 python3 -m src.cli collect --geo US
 
+# New and climbing topics (needs collections on at least two different days)
+python3 -m src.cli emerging --geo US
+
 # Track suppliers and estimate profit
 python3 -m src.cli supplier-add 1 "Factory A" alibaba 12.5 100 15 4.5 --url https://example.com
 python3 -m src.cli suppliers 1
