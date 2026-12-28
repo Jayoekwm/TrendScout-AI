@@ -19,11 +19,20 @@ from src.insights import generate_insights
 from src.suppliers import estimate_profit, is_trending, rank_suppliers
 
 
-def latest_trends(limit=25):
-    """Latest observed rank for each trending topic, best rank first."""
-    rows = database.get_market_observations(metric="trending_rank", limit=500)
+def latest_trends(limit=25, geography=None):
+    """Latest observed rank for each trending topic in one country, best rank first.
+
+    Ranks from different countries are not comparable, so only one country is
+    shown. Without a country, the one with the newest observation is used.
+    """
+    rows = database.get_market_observations(metric="trending_rank", limit=500)  # newest first
+    if not rows:
+        return []
+    geography = geography or rows[0]["geography"]
     seen = {}
-    for row in rows:  # newest first
+    for row in rows:
+        if row["geography"] != geography:
+            continue
         name = row["product_name"]
         if name not in seen:
             seen[name] = row
