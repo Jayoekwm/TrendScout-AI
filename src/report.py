@@ -50,6 +50,18 @@ def build_report(product_id):
         date, rank = series[topic][-1]
         lines.append(f"  {topic}: rank {rank} on {date}, seen on {len(series[topic])} day(s)")
 
+    lines += ["", "eBay live listings (collected, asking prices not sales):"]
+    found = False
+    for metric, label in (("active_listings", "{v:.0f} live listings"),
+                          ("median_asking_price", "{v:g} {u} median asking price")):
+        rows = database.get_market_observations(product_name=row["name"], metric=metric, limit=1)
+        if rows:
+            found = True
+            lines.append("  " + label.format(v=rows[0]["value"], u=rows[0]["unit"])
+                         + f" ({rows[0]['geography']}, {rows[0]['observed_at'][:10]})")
+    if not found:
+        lines.append("  Unavailable: not collected.")
+
     history = database.get_score_history(product_id)
     if len(history) >= 2:
         change = round(history[-1]["score"] - history[0]["score"], 2)

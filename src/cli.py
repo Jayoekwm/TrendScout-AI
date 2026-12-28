@@ -10,6 +10,7 @@ Usage:
   python -m src.cli score [--id ID]
   python -m src.cli collect [--geo US]
   python -m src.cli report ID
+  python -m src.cli ebay [--query TEXT] [--market EBAY_US]
   python -m src.cli emerging [--geo US] [--limit 10]
   python -m src.cli supplier-add PRODUCT_ID NAME SOURCE UNIT_PRICE MIN_ORDER SHIPPING_DAYS RATING [--url URL]
   python -m src.cli suppliers PRODUCT_ID
@@ -26,6 +27,7 @@ import requests
 
 from src import database
 from src.analyzer import Product, analyze_product
+from src.collectors.ebay import EbayBrowseProvider
 from src.momentum import emerging_topics
 from src.report import build_report
 from src.suppliers import estimate_profit, rank_suppliers
@@ -92,6 +94,10 @@ def build_parser():
 
     report = sub.add_parser("report", help="Full report for one product")
     report.add_argument("id", type=int)
+
+    ebay = sub.add_parser("ebay", help="Collect live eBay listing counts and asking prices")
+    ebay.add_argument("--query", help="Search text; default is every stored product")
+    ebay.add_argument("--market", default="EBAY_US")
 
     sadd = sub.add_parser("supplier-add", help="Add a supplier to a product")
     sadd.add_argument("product_id", type=int)
@@ -231,6 +237,24 @@ def main(argv=None):
                 print(f"No product with ID {args.id}.")
                 return 1
             print(text)
+
+        elif args.command == "ebay":
+            database.initialize_database()
+            queries = [args.query] if args.query else [p["name"] for p in database.get_products()]
+            if not queries:
+                print("No products stored. Add one or use --query.")
+                return 1
+            provider = EbayBrowseProvider(args.market)
+            try:
+                for query in queries:
+                    observations = provider.collect(query)
+                    for observation in observations:
+                        database.add_market_observation(observation)
+                    summary = ", ".join(f"{o.metric} {o.value:g} {o.unit}" for o in observations)
+                    print(f"{query}: {summary}")
+            except requests.RequestException as error:
+                print(f"Could not reach eBay: {error}", file=sys.stderr)
+                return 1
 
         elif args.command == "supplier-add":
             database.initialize_database()

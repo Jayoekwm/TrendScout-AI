@@ -33,6 +33,10 @@ python3 -m src.cli delete 1
 # Collect Google Trends data for a country (needs internet access)
 python3 -m src.cli collect --geo US
 
+# Live eBay listing counts and asking prices. Needs production keys in
+# EBAY_CLIENT_ID and EBAY_CLIENT_SECRET; eBay must approve production access.
+python3 -m src.cli ebay --query "desk lamp"
+
 # New and climbing topics (needs collections on at least two different days)
 python3 -m src.cli emerging --geo US
 
