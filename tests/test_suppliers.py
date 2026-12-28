@@ -78,3 +78,17 @@ class TestSupplierCLI(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestIsTrending(unittest.TestCase):
+    def test_matches_whole_phrase_case_insensitively(self):
+        from src.suppliers import is_trending
+        self.assertTrue(is_trending("Desk Lamp", ["best DESK LAMP deals"]))
+
+    def test_does_not_match_partial_words(self):
+        from src.suppliers import is_trending
+        self.assertFalse(is_trending("Lamp", ["Lampshade sale", "Lamps"]))
+
+    def test_empty_name_never_matches(self):
+        from src.suppliers import is_trending
+        self.assertFalse(is_trending("  ", ["anything"]))

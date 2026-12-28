@@ -5,6 +5,7 @@ Ranks suppliers for one product on price, rating, shipping time and
 minimum order, and estimates profit per unit from your own inputs.
 """
 
+import re
 from math import isfinite
 
 # Equal weights by default. They must add up to 1.0.
@@ -88,6 +89,12 @@ def estimate_profit(retail_price, unit_cost, shipping_cost=0.0, platform_fee_pct
 
 
 def is_trending(product_name, trend_names):
-    """True if the product name appears in any current trending topic."""
+    """True if the product name appears as whole words in any current trending topic.
+
+    Whole words only, so "Lamp" does not match "Lampshade" or "Lamps".
+    """
     needle = product_name.strip().lower()
-    return any(needle and needle in name.lower() for name in trend_names)
+    if not needle:
+        return False
+    pattern = re.compile(r"(?<![a-z0-9])" + re.escape(needle) + r"(?![a-z0-9])")
+    return any(pattern.search(name.lower()) for name in trend_names)
