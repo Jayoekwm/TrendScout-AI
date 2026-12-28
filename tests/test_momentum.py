@@ -45,6 +45,20 @@ class TestMomentum(unittest.TestCase):
         self.assertEqual(cli.main(["emerging", "--limit", "1"]), 0)
         self.assertEqual(cli.main(["emerging", "--limit", "0"]), 1)
 
+    def test_report_separates_entered_and_collected_data(self):
+        pid = database.add_product("Desk Lamp", 80, 20, 70)
+        add("desk lamp sale", 3, "2026-01-01")
+        from src import report, snapshot
+        text = report.build_report(pid)
+        self.assertIn("entered by hand", text)
+        self.assertIn("desk lamp sale: rank 3", text)
+        self.assertIn("no supplier added", text)
+        self.assertIsNone(report.build_report(999))
+        self.assertEqual(cli.main(["report", str(pid)]), 0)
+        self.assertEqual(cli.main(["report", "999"]), 1)
+        add("Fresh", 1, "2026-01-02")
+        self.assertIn("NEW OR CLIMBING", snapshot.build_context(snapshot.collect()))
+
     def test_identical_observation_is_stored_once(self):
         first = add("A", 1, "2026-01-01")
         self.assertEqual(add("A", 1, "2026-01-01"), first)

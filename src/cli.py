@@ -9,6 +9,7 @@ Usage:
   python -m src.cli delete ID
   python -m src.cli score [--id ID]
   python -m src.cli collect [--geo US]
+  python -m src.cli report ID
   python -m src.cli emerging [--geo US] [--limit 10]
   python -m src.cli supplier-add PRODUCT_ID NAME SOURCE UNIT_PRICE MIN_ORDER SHIPPING_DAYS RATING [--url URL]
   python -m src.cli suppliers PRODUCT_ID
@@ -26,6 +27,7 @@ import requests
 from src import database
 from src.analyzer import Product, analyze_product
 from src.momentum import emerging_topics
+from src.report import build_report
 from src.suppliers import estimate_profit, rank_suppliers
 
 
@@ -87,6 +89,9 @@ def build_parser():
     emerging = sub.add_parser("emerging", help="Show new and climbing trend topics")
     emerging.add_argument("--geo", default=None)
     emerging.add_argument("--limit", type=int, default=10)
+
+    report = sub.add_parser("report", help="Full report for one product")
+    report.add_argument("id", type=int)
 
     sadd = sub.add_parser("supplier-add", help="Add a supplier to a product")
     sadd.add_argument("product_id", type=int)
@@ -218,6 +223,14 @@ def main(argv=None):
             for t in report["topics"]:
                 moved = f"up {t['change']}" if t["change"] else "new"
                 print(f"#{t['rank']}\t{t['topic']}\t{moved}\tdays seen: {t['days_seen']}")
+
+        elif args.command == "report":
+            database.initialize_database()
+            text = build_report(args.id)
+            if text is None:
+                print(f"No product with ID {args.id}.")
+                return 1
+            print(text)
 
         elif args.command == "supplier-add":
             database.initialize_database()

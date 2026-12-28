@@ -85,6 +85,10 @@ class TestLocalWeb(WebTestBase):
         self.assertEqual(status, 500)
         self.assertNotIn("secret internal detail", body)
 
+    def test_home_page_ignores_query_string(self):
+        status, _ = self.request("GET", "/?v=2", content_type=None)
+        self.assertEqual(status, 200)
+
     def test_unknown_path_is_404(self):
         status, _ = self.request("GET", "/nope")
         self.assertEqual(status, 404)

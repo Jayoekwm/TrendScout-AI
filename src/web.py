@@ -63,6 +63,7 @@ def make_handler(api_key, passcode):
             self._send(status, json.dumps(payload), "application/json; charset=utf-8")
 
         def do_GET(self):
+            self.path = self.path.split("?", 1)[0]  # ignore cache-busting query strings
             if self.path in ("/", "/index.html"):
                 page = site.build_page(include_chat=True, require_passcode=bool(passcode))
                 self._send(200, page, "text/html; charset=utf-8")

@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from src import database
+from src.momentum import emerging_topics
 from src.site import latest_trends, product_details
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,6 +40,7 @@ def collect():
         ],
         "products": details,
         "suppliers": suppliers,
+        "emerging": emerging_topics(limit=10)["topics"],
     }
 
 
@@ -96,4 +98,9 @@ def build_context(data):
         lines.append("  no trend data collected yet")
     for t in trends:
         lines.append(f"  - #{t['rank']} {t['topic']} ({t['geo']})")
+    if data.get("emerging"):
+        lines += ["", "NEW OR CLIMBING TOPICS (versus earlier collected days, not sales data):"]
+        for t in data["emerging"]:
+            moved = f"up {t['change']} places" if t["change"] else "new today"
+            lines.append(f"  - {t['topic']}: rank {t['rank']}, {moved}")
     return "\n".join(lines)
