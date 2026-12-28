@@ -53,12 +53,15 @@ def ask(question, history, api_key, session=requests, model=None, context=None):
     text = f"{SYSTEM_RULES}\n\n{context}\n\nQuestion: {question}" if first else question
     contents.append({"role": "user", "parts": [{"text": text}]})
 
-    response = session.post(
-        API_URL.format(model=model),
-        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-        json={"contents": contents},
-        timeout=TIMEOUT_SECONDS,
-    )
+    try:
+        response = session.post(
+            API_URL.format(model=model),
+            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+            json={"contents": contents},
+            timeout=TIMEOUT_SECONDS,
+        )
+    except requests.RequestException:
+        raise RuntimeError("Could not reach Gemini. Check your connection and try again.")
     if response.status_code != 200:
         raise RuntimeError(f"Gemini returned HTTP {response.status_code}. Check your key and quota.")
     try:

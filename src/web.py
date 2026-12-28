@@ -120,6 +120,10 @@ def make_handler(api_key, passcode):
             except RuntimeError as error:
                 self._json(502, {"error": str(error)})
                 return
+            except Exception:
+                # Never send internal details to the browser; keep the connection healthy.
+                self._json(500, {"error": "Something went wrong. Try again."})
+                return
             self._json(200, {"answer": answer})
 
         def log_message(self, format, *args):

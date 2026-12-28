@@ -18,6 +18,9 @@ Usage:
 
 import argparse
 import sys
+import xml.etree.ElementTree as ET
+
+import requests
 
 from src import database
 from src.analyzer import Product, analyze_product
@@ -185,7 +188,14 @@ def main(argv=None):
             from src.collectors.google_trends import GoogleTrendsRSSProvider
 
             database.initialize_database()
-            observations = GoogleTrendsRSSProvider().collect(args.geo)
+            try:
+                observations = GoogleTrendsRSSProvider().collect(args.geo)
+            except requests.RequestException as error:
+                print(f"Could not reach Google Trends: {error}", file=sys.stderr)
+                return 1
+            except ET.ParseError as error:
+                print(f"Google Trends returned an unreadable feed: {error}", file=sys.stderr)
+                return 1
             for observation in observations:
                 database.add_market_observation(observation)
             print(f"Saved {len(observations)} observations for {args.geo.upper()}.")

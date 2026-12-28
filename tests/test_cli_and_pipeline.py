@@ -99,6 +99,14 @@ class TestCLI(TempDBMixin, unittest.TestCase):
             cli.main(["supplier-add", "999", "Factory", "manual", "5", "10", "7", "4"]), 1
         )
 
+    def test_collect_reports_network_failure_without_traceback(self):
+        import requests
+        with mock.patch(
+            "src.collectors.google_trends.GoogleTrendsRSSProvider.collect",
+            side_effect=requests.ConnectionError("offline"),
+        ):
+            self.assertEqual(cli.main(["collect", "--geo", "US"]), 1)
+
     def test_history_command(self):
         cli.main(["add", "Hist", "85", "40", "70"])
         pid = cli.score_stored_products()[0]["id"]

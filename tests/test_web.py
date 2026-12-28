@@ -79,6 +79,12 @@ class TestLocalWeb(WebTestBase):
         self.assertEqual(status, 502)
         self.assertIn("429", json.loads(body)["error"])
 
+    def test_unexpected_error_becomes_json_500_without_details(self):
+        with mock.patch("src.web.chat.ask", side_effect=KeyError("secret internal detail")):
+            status, body = self.request("POST", "/api/chat", json.dumps({"question": "Hi"}))
+        self.assertEqual(status, 500)
+        self.assertNotIn("secret internal detail", body)
+
     def test_unknown_path_is_404(self):
         status, _ = self.request("GET", "/nope")
         self.assertEqual(status, 404)

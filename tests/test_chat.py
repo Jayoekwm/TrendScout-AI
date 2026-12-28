@@ -72,6 +72,17 @@ class TestChat(unittest.TestCase):
             chat.ask("Hi", [], "KEY", session=session)
         self.assertIn("429", str(ctx.exception))
 
+    def test_network_error_becomes_readable_runtime_error(self):
+        import requests
+
+        class BrokenSession:
+            def post(self, *args, **kwargs):
+                raise requests.Timeout("slow")
+
+        with self.assertRaises(RuntimeError) as ctx:
+            chat.ask("Hi", [], "KEY", session=BrokenSession())
+        self.assertIn("Could not reach Gemini", str(ctx.exception))
+
     def test_main_without_key_exits_cleanly(self):
         lines = []
         with mock.patch.dict("os.environ", {}, clear=True):
