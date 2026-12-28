@@ -40,6 +40,7 @@ class TestInsights(unittest.TestCase):
         self.assertIn("Desk Lamp", prompt)
         self.assertIn("10.0 per unit (25.0% margin)", prompt)
         self.assertIn("Currently trending: yes", prompt)
+        self.assertIn("before platform fees, shipping and ads", prompt)
 
     def test_no_key_skips_calls(self):
         session = FakeSession(FakeResponse(200, GOOD))

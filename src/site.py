@@ -172,7 +172,7 @@ def render_html(trends, products, generated_at, include_chat=False, require_pass
         f"<td><span class=\"badge {RATING_CLASS.get(p['rating'], 'rating-low')}\">"
         f"{html.escape(p['rating'])}</span></td>"
         f"<td>{html.escape(p['best_supplier']) if p['best_supplier'] else 'None yet'}</td>"
-        f"<td>{('%s (%s%%)' % (p['profit']['profit_per_unit'], p['profit']['margin_pct'])) if p['profit'] else 'Needs price and supplier'}</td>"
+        f"<td>{('%s (%s%%) <small>before fees &amp; shipping</small>' % (p['profit']['profit_per_unit'], p['profit']['margin_pct'])) if p['profit'] else 'Needs price and supplier'}</td>"
         f"<td>{'Yes' if p['trending'] else 'No'}</td>"
         f"<td>{html.escape(p['insight']) if p.get('insight') else '&mdash;'}</td></tr>"
         for p in products

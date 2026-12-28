@@ -33,7 +33,7 @@ def build_prompt(detail):
         f"Product: {detail['product']}\n"
         f"Opportunity score (0-100): {detail['score']} ({detail['rating']})\n"
         f"Best supplier: {supplier}\n"
-        f"Estimated profit: {profit_text}\n"
+        f"Estimated profit (before platform fees, shipping and ads): {profit_text}\n"
         f"Currently trending: {'yes' if detail['trending'] else 'no'}\n"
     )
 
