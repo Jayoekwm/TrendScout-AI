@@ -1,8 +1,58 @@
 {
-  "generated_at": "2027-01-01T06:48:11+00:00",
+  "generated_at": "2027-01-01T19:48:34+00:00",
   "products": [],
   "suppliers": {},
   "trends": [
+    {
+      "topic": "darrent williams",
+      "rank": 2,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "marist basketball",
+      "rank": 1,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "james garner",
+      "rank": 3,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "the pitt season 3",
+      "rank": 5,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "bruins vs blackhawks",
+      "rank": 4,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "jeff bezos ai workweek predictions",
+      "rank": 8,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "iowa vs mi state",
+      "rank": 7,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "texas longhorns",
+      "rank": 6,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "brendan dassey",
+      "rank": 10,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "leeds vs everton",
+      "rank": 9,
+      "date": "2027-01-01"
+    },
     {
       "topic": "dog daycare",
       "rank": 1,
