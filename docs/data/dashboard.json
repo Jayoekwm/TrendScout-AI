@@ -1,8 +1,58 @@
 {
-  "generated_at": "2027-01-01T19:48:34+00:00",
+  "generated_at": "2027-01-02T06:03:16+00:00",
   "products": [],
   "suppliers": {},
   "trends": [
+    {
+      "topic": "rosario dawson",
+      "rank": 4,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "superbad",
+      "rank": 3,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "hayden christensen",
+      "rank": 2,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "oklahoma vs wisconsin prediction",
+      "rank": 1,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "chris evans",
+      "rank": 5,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "heath ledger",
+      "rank": 8,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "phoenix weather",
+      "rank": 7,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "fundraiser",
+      "rank": 6,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "jumanji cast",
+      "rank": 10,
+      "date": "2027-01-01"
+    },
+    {
+      "topic": "holger rune",
+      "rank": 9,
+      "date": "2027-01-01"
+    },
     {
       "topic": "darrent williams",
       "rank": 2,
